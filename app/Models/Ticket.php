@@ -6,6 +6,7 @@ use App\Enums\TicketCategory;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Enums\TicketTopic;
+use App\Support\Tickets\ReporterNotifier;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'category', 'topic', 'requester_first_name', 'requester_last_name', 'requester_phone',
+    'requester_user_id', 'category', 'topic', 'requester_first_name', 'requester_last_name', 'requester_phone',
     'equipment_reference', 'directorate_id', 'directorate_name', 'department_id', 'area_name', 'description',
     'priority', 'status', 'assigned_to', 'equipment_id', 'resolution',
 ])]
@@ -40,6 +41,13 @@ class Ticket extends Model
         static::creating(function (Ticket $ticket): void {
             $ticket->equipment_id ??= self::matchEquipment($ticket->equipment_reference)?->id
                 ?? self::matchEquipmentByResponsible($ticket->requester_name)?->id;
+        });
+
+        // Keep the reporter's account informed (bell in "Mis tickets").
+        static::updated(function (Ticket $ticket): void {
+            if ($ticket->requester_user_id !== null && $ticket->wasChanged(['status', 'assigned_to'])) {
+                app(ReporterNotifier::class)->notify($ticket);
+            }
         });
 
         static::created(function (Ticket $ticket): void {
@@ -103,6 +111,16 @@ class Ticket extends Model
         $matches = Equipment::query()->where('assigned_to', $fullName)->limit(2)->get();
 
         return $matches->count() === 1 ? $matches->first() : null;
+    }
+
+    /**
+     * Portal account of the person who reported it (optional).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester_user_id');
     }
 
     /** @return BelongsTo<User, $this> */

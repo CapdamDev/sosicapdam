@@ -4,6 +4,7 @@ namespace App\Filament\Public\Pages;
 
 use App\Enums\TicketCategory;
 use App\Enums\TicketTopic;
+use App\Filament\Public\Components\PublicLinks;
 use App\Filament\Schemas\OrganizationFields;
 use App\Models\Ticket;
 use App\Support\Tickets\NewTicketNotifier;
@@ -20,15 +21,12 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rule;
 
 /**
@@ -52,9 +50,25 @@ class ReportIssue extends SimplePage
     /** Folio of the ticket just created; switches the page to the confirmation view. */
     public ?string $folio = null;
 
+    public static function url(): string
+    {
+        return route('filament.public.report');
+    }
+
     public function mount(): void
     {
-        $this->form->fill();
+        $this->fillForm();
+    }
+
+    /** Signed-in reporters get their name prefilled (they can still change it). */
+    private function fillForm(): void
+    {
+        $user = auth()->user();
+
+        $this->form->fill($user ? [
+            'requester_first_name' => $user->name,
+            'requester_last_name' => $user->last_name,
+        ] : []);
     }
 
     public function getTitle(): string|Htmlable
@@ -165,7 +179,9 @@ class ReportIssue extends SimplePage
                 ->visible(fn () => $this->folio === null),
 
             Callout::make(fn () => "Tu folio es {$this->folio}")
-                ->description('El equipo de Sistemas ya recibió tu reporte y te contactará. Guarda el folio por si necesitas dar seguimiento.')
+                ->description(fn () => auth()->check()
+                    ? 'El equipo de Sistemas ya recibió tu reporte. Puedes seguirlo en "Mis tickets"; te avisaremos cuando cambie.'
+                    : 'El equipo de Sistemas ya recibió tu reporte y te contactará. Guarda el folio para consultarlo en "Consultar un folio".')
                 ->success()
                 ->visible(fn () => $this->folio !== null),
             Actions::make([
@@ -174,15 +190,22 @@ class ReportIssue extends SimplePage
                     ->color('gray')
                     ->action(function (): void {
                         $this->folio = null;
-                        $this->form->fill();
+                        $this->fillForm();
                     }),
+                Action::make('mine')
+                    ->label('Ver mis tickets')
+                    ->url(fn () => MyTickets::getUrl(panel: 'public'))
+                    ->visible(fn () => auth()->check()),
+                Action::make('lookup')
+                    ->label('Consultar este folio')
+                    ->color('gray')
+                    ->url(fn () => FolioLookup::url().'?folio='.urlencode((string) $this->folio))
+                    ->visible(fn () => auth()->guest()),
             ])
                 ->fullWidth()
                 ->visible(fn () => $this->folio !== null),
 
-            Grid::make(1)->components([
-                Text::make(new HtmlString('¿Eres del equipo de Sistemas? <a href="'.url('/admin').'" style="text-decoration:underline">Entrar al panel</a>')),
-            ]),
+            PublicLinks::make(except: ['report'])->visible(fn () => $this->folio === null),
         ]);
     }
 
@@ -214,6 +237,7 @@ class ReportIssue extends SimplePage
 
         $ticket = new Ticket($data);
         $ticket->requester_ip = request()->ip();
+        $ticket->requester_user_id = auth()->id();
         $ticket->save();
         $ticket->refresh();
 

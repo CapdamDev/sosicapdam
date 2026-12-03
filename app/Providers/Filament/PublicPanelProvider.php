@@ -2,7 +2,12 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Public\Auth\PublicLogin;
+use App\Filament\Public\Auth\PublicRegister;
+use App\Filament\Public\Pages\FolioLookup;
+use App\Filament\Public\Pages\MyTickets;
 use App\Filament\Public\Pages\ReportIssue;
+use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
@@ -17,8 +22,10 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
- * Public panel at the site root: the "report a problem" form for CAPDAM
- * staff. No login, no navigation. Technicians work in the "admin" panel.
+ * Public panel at the site root. Without login: the "report a problem" form
+ * and the folio lookup. Optional reporter accounts (/register, /login) get
+ * "Mis tickets" plus database notifications. Those accounts have no role,
+ * so they can't enter the "admin" panel where technicians work.
  */
 class PublicPanelProvider extends PanelProvider
 {
@@ -31,7 +38,20 @@ class PublicPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Sky,
             ])
-            ->routes(fn () => Route::get('/', ReportIssue::class)->name('report'))
+            ->login(PublicLogin::class)
+            ->registration(PublicRegister::class)
+            ->topNavigation()
+            ->homeUrl(fn () => ReportIssue::url())
+            ->pages([MyTickets::class])
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
+            ->routes(function (): void {
+                Route::get('/', ReportIssue::class)->name('report');
+                Route::get('/consultar', FolioLookup::class)->name('lookup');
+            })
+            ->authMiddleware([
+                Authenticate::class,
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

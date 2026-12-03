@@ -23,6 +23,10 @@ class TicketInfolist
                         TextEntry::make('category')->label('Tipo')->badge(),
                         TextEntry::make('topic')->label('Tema'),
                         TextEntry::make('requester_name')->label('Reporta')->weight('bold'),
+                        TextEntry::make('requester.email')
+                            ->label('Cuenta del reportante')
+                            ->helperText('Recibe avisos cuando el ticket cambia de estado.')
+                            ->visible(fn (Ticket $record) => $record->requester_user_id !== null),
                         TextEntry::make('requester_phone')->label('Extensión o teléfono')->placeholder('-')->copyable(),
                         TextEntry::make('directorate_label')->label('Dirección')->placeholder('-'),
                         TextEntry::make('area')->label('Departamento')->placeholder('-'),
