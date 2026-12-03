@@ -41,6 +41,12 @@ class Equipment extends Model
         return $this->belongsTo(Department::class);
     }
 
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     /** @return HasMany<IpAddress, $this> */
     public function ipAddresses(): HasMany
     {

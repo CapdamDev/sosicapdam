@@ -21,7 +21,7 @@ class TicketsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['assignee', 'department', 'directorate']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['assignee', 'department', 'directorate', 'equipment']))
             ->defaultSort('created_at', 'desc')
             ->poll('30s')
             ->columns([
@@ -44,10 +44,23 @@ class TicketsTable
                     ->label('Reporta')
                     ->formatStateUsing(fn (Ticket $record) => $record->requester_name)
                     ->description(fn (Ticket $record) => collect([$record->area, $record->directorate_label])->filter()->implode(' · '))
-                    ->searchable(['requester_first_name', 'requester_last_name', 'area_name', 'directorate_name']),
+                    // Finds tickets the person reported and tickets of PCs they are Responsable of.
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $q) => $q
+                        ->whereRaw("CONCAT_WS(' ', requester_first_name, requester_last_name) LIKE ?", ["%{$search}%"])
+                        ->orWhere('area_name', 'like', "%{$search}%")
+                        ->orWhere('directorate_name', 'like', "%{$search}%")
+                        ->orWhereHas('equipment', fn (Builder $e) => $e->where('assigned_to', 'like', "%{$search}%")))),
                 TextColumn::make('equipment_reference')
                     ->label('Equipo')
-                    ->searchable()
+                    ->description(fn (Ticket $record) => $record->equipment
+                        ? trim("{$record->equipment->inventory_number} · {$record->equipment->assigned_to}", ' ·')
+                        : null)
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $q) => $q
+                        ->where('equipment_reference', 'like', "%{$search}%")
+                        ->orWhereHas('equipment', fn (Builder $e) => $e
+                            ->where('hostname', 'like', "%{$search}%")
+                            ->orWhere('inventory_number', 'like', "%{$search}%")
+                            ->orWhere('serial_number', 'like', "%{$search}%"))))
                     ->toggleable(),
                 TextColumn::make('description')
                     ->label('Descripción')

@@ -21,6 +21,7 @@ class EquipmentTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->withCount('tickets'))
             ->defaultSort('inventory_number')
             ->columns([
                 TextColumn::make('inventory_number')
@@ -64,6 +65,17 @@ class EquipmentTable
                     ->label('Estado')
                     ->badge()
                     ->sortable(),
+                TextColumn::make('tickets_count')
+                    ->label('Tickets')
+                    ->badge()
+                    ->color(fn (int $state) => match (true) {
+                        $state >= 5 => 'danger',
+                        $state >= 2 => 'warning',
+                        $state > 0 => 'info',
+                        default => 'gray',
+                    })
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('serial_number')
                     ->label('No. de serie')
                     ->searchable()

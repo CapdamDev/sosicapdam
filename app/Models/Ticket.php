@@ -38,7 +38,8 @@ class Ticket extends Model
     protected static function booted(): void
     {
         static::creating(function (Ticket $ticket): void {
-            $ticket->equipment_id ??= self::matchEquipment($ticket->equipment_reference)?->id;
+            $ticket->equipment_id ??= self::matchEquipment($ticket->equipment_reference)?->id
+                ?? self::matchEquipmentByResponsible($ticket->requester_name)?->id;
         });
 
         static::created(function (Ticket $ticket): void {
@@ -84,6 +85,24 @@ class Ticket extends Model
                 ->orWhere('inventory_number', $reference)
                 ->orWhere('serial_number', $reference))
             ->first();
+    }
+
+    /**
+     * Fallback when the typed PC isn't recognised: the reporter's full name
+     * equals the Responsable of exactly one PC. Ambiguous names link nothing.
+     * The comparison is case and accent insensitive (MySQL collation).
+     */
+    public static function matchEquipmentByResponsible(?string $fullName): ?Equipment
+    {
+        $fullName = Str::squish((string) $fullName);
+
+        if ($fullName === '') {
+            return null;
+        }
+
+        $matches = Equipment::query()->where('assigned_to', $fullName)->limit(2)->get();
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     /** @return BelongsTo<User, $this> */

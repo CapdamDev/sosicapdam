@@ -33,6 +33,22 @@ class TicketInfolist
                             ->formatStateUsing(fn (Ticket $record) => trim("{$record->equipment->inventory_number} · {$record->equipment->hostname}", ' ·'))
                             ->url(fn (Ticket $record) => $record->equipment_id ? EquipmentResource::getUrl('view', ['record' => $record->equipment_id]) : null)
                             ->color('primary'),
+                        TextEntry::make('equipment.assigned_to')
+                            ->label('Responsable del equipo')
+                            ->visible(fn (Ticket $record) => $record->equipment_id !== null)
+                            ->placeholder('-'),
+                        TextEntry::make('equipment_history')
+                            ->label('Historial del equipo')
+                            ->visible(fn (Ticket $record) => $record->equipment_id !== null)
+                            ->state(function (Ticket $record): string {
+                                $others = $record->equipment->tickets()->whereKeyNot($record->id)->count();
+
+                                return $others === 0 ? 'Primer ticket de este equipo' : "{$others} ticket(s) anteriores — ver historial";
+                            })
+                            ->url(fn (Ticket $record) => $record->equipment_id
+                                ? EquipmentResource::getUrl('view', ['record' => $record->equipment_id])
+                                : null)
+                            ->color(fn (Ticket $record) => $record->equipment?->tickets()->whereKeyNot($record->id)->exists() ? 'warning' : 'gray'),
                         TextEntry::make('description')->label('Descripción')->columnSpanFull()->prose(),
                     ]),
                 Section::make('Atención')
