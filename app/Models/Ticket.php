@@ -9,6 +9,7 @@ use App\Enums\TicketTopic;
 use App\Support\Tickets\ReporterNotifier;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
     'equipment_reference', 'directorate_id', 'directorate_name', 'department_id', 'area_name', 'description',
     'priority', 'status', 'assigned_to', 'equipment_id', 'resolution',
 ])]
+#[Hidden(['access_code', 'requester_ip'])]
 class Ticket extends Model
 {
     /** @use HasFactory<TicketFactory> */
@@ -39,6 +41,8 @@ class Ticket extends Model
     protected static function booted(): void
     {
         static::creating(function (Ticket $ticket): void {
+            $ticket->access_code ??= self::newAccessCode();
+
             $ticket->equipment_id ??= self::matchEquipment($ticket->equipment_reference)?->id
                 ?? self::matchEquipmentByResponsible($ticket->requester_name)?->id;
         });
@@ -111,6 +115,39 @@ class Ticket extends Model
         $matches = Equipment::query()->where('assigned_to', $fullName)->limit(2)->get();
 
         return $matches->count() === 1 ? $matches->first() : null;
+    }
+
+    /** No 0/O, 1/I/L: the code is read aloud and copied by hand. */
+    private const ACCESS_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+    public static function newAccessCode(): string
+    {
+        $code = '';
+
+        for ($i = 0; $i < 8; $i++) {
+            $code .= self::ACCESS_CODE_ALPHABET[random_int(0, strlen(self::ACCESS_CODE_ALPHABET) - 1)];
+        }
+
+        return $code;
+    }
+
+    /** "K7QPM3XA" shown as "K7QP-M3XA". */
+    public static function formatAccessCode(string $code): string
+    {
+        return substr($code, 0, 4).'-'.substr($code, 4);
+    }
+
+    public function getFormattedAccessCodeAttribute(): ?string
+    {
+        return $this->access_code ? self::formatAccessCode($this->access_code) : null;
+    }
+
+    /** Accepts the code with or without dash/spaces and in any case. */
+    public function accessCodeMatches(string $input): bool
+    {
+        $normalized = strtoupper(preg_replace('/[\s-]/', '', $input));
+
+        return $this->access_code !== null && hash_equals($this->access_code, $normalized);
     }
 
     /**

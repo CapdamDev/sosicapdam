@@ -50,6 +50,9 @@ class ReportIssue extends SimplePage
     /** Folio of the ticket just created; switches the page to the confirmation view. */
     public ?string $folio = null;
 
+    /** Shown once after submitting, so an anonymous reporter can later add the ticket to an account. */
+    public ?string $accessCode = null;
+
     public static function url(): string
     {
         return route('filament.public.report');
@@ -184,12 +187,17 @@ class ReportIssue extends SimplePage
                     : 'El equipo de Sistemas ya recibió tu reporte y te contactará. Guarda el folio para consultarlo en "Consultar un folio".')
                 ->success()
                 ->visible(fn () => $this->folio !== null),
+            Callout::make(fn () => "Código de acceso: {$this->accessCode}")
+                ->description('Guárdalo junto con el folio. Si creas una cuenta, con los dos puedes agregar este reporte a "Mis tickets" y ver la solución. No lo compartas: el folio solo no basta para verlo.')
+                ->info()
+                ->visible(fn () => $this->folio !== null && $this->accessCode !== null && auth()->guest()),
             Actions::make([
                 Action::make('again')
                     ->label('Reportar otro problema')
                     ->color('gray')
                     ->action(function (): void {
                         $this->folio = null;
+                        $this->accessCode = null;
                         $this->fillForm();
                     }),
                 Action::make('mine')
@@ -228,6 +236,7 @@ class ReportIssue extends SimplePage
         // A bot filled the honeypot: act as if it worked, store nothing.
         if (filled($data['website'] ?? null)) {
             $this->folio = 'TK-00000';
+            $this->accessCode = Ticket::formatAccessCode(Ticket::newAccessCode());
 
             return;
         }
@@ -244,6 +253,7 @@ class ReportIssue extends SimplePage
         $notifier->notify($ticket);
 
         $this->folio = $ticket->folio;
+        $this->accessCode = $ticket->formatted_access_code;
     }
 
     private static function categoryFrom(Get $get): ?TicketCategory

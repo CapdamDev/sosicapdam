@@ -71,6 +71,13 @@ class TicketForm
                             ->getOptionLabelFromRecordUsing(fn ($record) => trim("{$record->inventory_number} · {$record->hostname} · {$record->assigned_to}", ' ·'))
                             ->searchable(['inventory_number', 'hostname', 'serial_number', 'assigned_to'])
                             ->helperText('Se enlaza solo si el nombre reportado coincide con un hostname, inventario o serie.'),
+                        Select::make('requester_user_id')
+                            ->label('Cuenta del reportante')
+                            ->relationship('requester', 'email', fn ($query) => $query->whereDoesntHave('roles'))
+                            ->getOptionLabelFromRecordUsing(fn (User $record) => "{$record->full_name} · {$record->email}")
+                            ->searchable(['name', 'last_name', 'email'])
+                            ->helperText('Liga el ticket a la cuenta del usuario: lo verá en "Mis tickets" y recibirá avisos.')
+                            ->hiddenOn('create'),
                         Textarea::make('resolution')
                             ->label('Solución')
                             ->rows(4)

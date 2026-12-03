@@ -27,6 +27,12 @@ class TicketInfolist
                             ->label('Cuenta del reportante')
                             ->helperText('Recibe avisos cuando el ticket cambia de estado.')
                             ->visible(fn (Ticket $record) => $record->requester_user_id !== null),
+                        TextEntry::make('formatted_access_code')
+                            ->label('Código de acceso')
+                            ->helperText('Con el folio, permite al usuario agregar este ticket a su cuenta. Dalo solo a quien reportó.')
+                            ->copyable()
+                            ->fontFamily('mono')
+                            ->visible(fn (Ticket $record) => $record->requester_user_id === null && auth()->user()->can('update', $record)),
                         TextEntry::make('requester_phone')->label('Extensión o teléfono')->placeholder('-')->copyable(),
                         TextEntry::make('directorate_label')->label('Dirección')->placeholder('-'),
                         TextEntry::make('area')->label('Departamento')->placeholder('-'),

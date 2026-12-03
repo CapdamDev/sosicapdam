@@ -21,7 +21,9 @@ Comparte con el personal la primera dirección; las demás están enlazadas al p
 
 - **Sin cuenta:** con el folio en `/consultar` ve el estado, si ya lo atiende un técnico, el tema y las fechas. **No** ve nombres, la descripción ni la solución: los folios son consecutivos y cualquiera podría probar otros números.
 - **Con cuenta:** en *Mis tickets* ve sus reportes completos, incluida **la solución que escribas al resolver**, y recibe un aviso (campana) cuando tomas su ticket o cambia de estado. Escribe la solución pensando en que el usuario la va a leer.
-- Solo aparecen en *Mis tickets* los reportes enviados con la sesión iniciada. Los reportes anónimos anteriores no se ligan a la cuenta.
+- Al enviar un reporte sin cuenta, además del folio aparece un **código de acceso** (`K7QP-M3XA`). Con folio y código, el usuario agrega ese reporte a su cuenta desde *Mis tickets › Agregar ticket*. El folio solo no basta, porque los folios son consecutivos.
+- **Si el usuario no tiene el código:** en la página del ticket aparece *Código de acceso* (botón para copiar). Dáselo **solo a quien reportó**. O liga la cuenta tú mismo: *Editar* el ticket › **Cuenta del reportante**.
+- Un ticket que ya está en una cuenta no se puede agregar a otra; si hace falta moverlo, cámbialo en *Cuenta del reportante*.
 - En la página de un ticket, **Cuenta del reportante** indica que esa persona tiene cuenta y recibe avisos.
 
 ## Atender un ticket
@@ -63,5 +65,6 @@ Mientras no haya Direcciones capturadas, el formulario pide Dirección y Departa
 ## Ayudar al personal
 
 - **Perdió el folio:** si tiene cuenta, está en *Mis tickets*. Si no, búscalo en *Tickets* por su nombre.
+- **Quiere ver un reporte anterior en su cuenta:** dale el folio y el código de acceso, o ligalo tú desde *Editar*.
 - **Olvidó su contraseña:** el sistema aún no envía correos, así que no hay "olvidé mi contraseña". Un administrador la cambia en *Administración › Usuarios*.
-- **"Demasiados intentos":** el formulario acepta 5 reportes cada 10 minutos por conexión, y la consulta de folios 30. En una oficina detrás de una sola IP pública se comparte el límite; espera unos minutos.
+- **"Demasiados intentos":** el formulario acepta 5 reportes cada 10 minutos por conexión, la consulta de folios 30 y *Agregar ticket* 10. En una oficina detrás de una sola IP pública se comparte el límite; espera unos minutos.

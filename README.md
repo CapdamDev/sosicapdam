@@ -10,7 +10,7 @@ Sistema de soporte del departamento de Sistemas de CAPDAM, hecho con Laravel 13 
 | https://soporte.capdam.gob.mx/consultar | Todo el personal (sin cuenta) | Consultar el estado de un folio |
 | https://soporte.capdam.gob.mx/register | Personal (opcional) | Crear una cuenta para seguir sus reportes |
 | https://soporte.capdam.gob.mx/login | Personal con cuenta | Iniciar sesión |
-| https://soporte.capdam.gob.mx/mis-tickets | Personal con cuenta | Historial de sus reportes en tiempo real, con avisos |
+| https://soporte.capdam.gob.mx/mis-tickets | Personal con cuenta | Historial de sus reportes en tiempo real, con avisos. *Agregar ticket* suma un reporte anterior con su folio y código de acceso |
 | https://soporte.capdam.gob.mx/admin | Equipo de Sistemas | Panel: tickets, inventario, red, administración |
 
 Las cuentas creadas en `/register` no tienen rol y no entran a `/admin`.

@@ -5,9 +5,13 @@ namespace App\Filament\Public\Pages;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use BackedEnum;
+use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
+use DanHarrin\LivewireRateLimiting\WithRateLimiting;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Section;
@@ -26,6 +30,7 @@ use Filament\Tables\Table;
 class MyTickets extends Page implements HasTable
 {
     use InteractsWithTable;
+    use WithRateLimiting;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
 
@@ -42,14 +47,78 @@ class MyTickets extends Page implements HasTable
         return $schema->components([EmbeddedTable::make()]);
     }
 
+    public const CLAIM_RATE_LIMIT = 10;
+
     protected function getHeaderActions(): array
     {
         return [
+            $this->claimAction(),
             Action::make('report')
                 ->label('Reportar un problema')
                 ->icon('heroicon-o-plus')
                 ->url(ReportIssue::url()),
         ];
+    }
+
+    /**
+     * Adds an earlier (anonymous) report to this account. Requires the folio
+     * plus its private access code: folios are sequential and guessable.
+     */
+    protected function claimAction(): Action
+    {
+        return Action::make('claim')
+            ->label('Agregar ticket')
+            ->icon('heroicon-o-link')
+            ->color('gray')
+            ->modalHeading('Agregar un ticket a mi cuenta')
+            ->modalDescription('Escribe el folio y el código de acceso que aparecieron al enviar el reporte. Si no tienes el código, pídelo a Sistemas.')
+            ->modalSubmitActionLabel('Agregar')
+            ->schema([
+                TextInput::make('folio')->label('Folio')->placeholder('TK-00012')->required()->maxLength(20),
+                TextInput::make('code')->label('Código de acceso')->placeholder('K7QP-M3XA')->required()->maxLength(20),
+            ])
+            ->action(function (array $data, Action $action): void {
+                try {
+                    $this->rateLimit(self::CLAIM_RATE_LIMIT, 600, 'claim');
+                } catch (TooManyRequestsException $e) {
+                    Notification::make()->danger()->title('Demasiados intentos')
+                        ->body("Intenta de nuevo en {$e->minutesUntilAvailable} minutos.")->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                $folio = FolioLookup::normalize($data['folio']);
+                $ticket = $folio ? Ticket::query()->where('folio', $folio)->first() : null;
+
+                // Same message for an unknown folio and a wrong code.
+                if ($ticket === null || ! $ticket->accessCodeMatches($data['code'])) {
+                    Notification::make()->danger()->title('Folio o código incorrecto')->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                if ($ticket->requester_user_id === auth()->id()) {
+                    Notification::make()->info()->title("{$ticket->folio} ya está en tu cuenta")->send();
+
+                    return;
+                }
+
+                if ($ticket->requester_user_id !== null) {
+                    Notification::make()->danger()->title("{$ticket->folio} ya está ligado a otra cuenta")
+                        ->body('Si es tuyo, comunícate con Sistemas.')->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                // Direct update: linking an account isn't a status change, so no notification.
+                $ticket->requester_user_id = auth()->id();
+                $ticket->saveQuietly();
+
+                Notification::make()->success()->title("{$ticket->folio} se agregó a tus tickets")->send();
+            });
     }
 
     public function table(Table $table): Table
@@ -61,7 +130,7 @@ class MyTickets extends Page implements HasTable
             ->defaultSort('created_at', 'desc')
             ->poll('10s')
             ->emptyStateHeading('Aún no tienes tickets')
-            ->emptyStateDescription('Los reportes que hagas con tu sesión iniciada aparecerán aquí.')
+            ->emptyStateDescription('Los reportes que hagas con tu sesión iniciada aparecerán aquí. Para agregar uno anterior usa "Agregar ticket" con su folio y código de acceso.')
             ->columns([
                 TextColumn::make('folio')->label('Folio')->weight('bold')->searchable(),
                 TextColumn::make('created_at')->label('Reportado')->date('d/m/Y H:i')->sortable()
