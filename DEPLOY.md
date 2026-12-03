@@ -1,134 +1,119 @@
 # Despliegue en producción
 
-Guía para instalar **Soporte Sistemas CAPDAM** en un servidor Ubuntu/Debian con Apache, MySQL y HTTPS (Let's Encrypt). Servidor previsto: `187.218.240.83`.
+**Soporte Sistemas CAPDAM** en `https://soporte.capdam.gob.mx` (servidor `187.218.240.83`).
 
-En los ejemplos, `soporte.tudominio` es el dominio que apuntará al servidor: reemplázalo en todos los comandos.
+La aplicación corre en **Docker**: PHP 8.5 + Apache en un contenedor y MySQL en otro. El servidor solo necesita Docker y el Apache del sistema, que funciona como proxy con HTTPS (Let's Encrypt). **No hace falta instalar PHP ni Composer en el servidor**, y la versión de PHP del sistema no importa.
+
+```
+Internet ──HTTPS──> Apache del servidor (certbot, :80/:443)
+                         │ proxy
+                         ▼
+                    127.0.0.1:8080 ── contenedor app (PHP 8.5 + Apache)
+                                            │
+                                      contenedor db (MySQL 8.4, sin puertos expuestos)
+```
 
 ## Antes de empezar
 
-1. **Dominio.** Let's Encrypt emite certificados para nombres de dominio, no para una IP sola. Crea un registro DNS tipo **A** `soporte.tudominio → 187.218.240.83` y confirma que resuelve (`dig +short soporte.tudominio`) antes de pedir el certificado.
-2. **Alcance de red para ping.** Las funciones de *Ping* y *Escanear red* se ejecutan desde el servidor. Si el servidor no está dentro de la red de CAPDAM (o conectado por VPN), no alcanzará `10.9.1.x` y todos los equipos aparecerán como "no responde". El resto del sistema funciona igual.
-3. **Puertos.** Abiertos 80 y 443 (el 80 lo necesita certbot y la redirección a HTTPS). MySQL (3306) **no** debe quedar expuesto a internet.
+1. **DNS.** Registro **A** `soporte.capdam.gob.mx → 187.218.240.83`. Comprueba que ya resuelve antes de pedir el certificado:
+   ```sh
+   dig +short soporte.capdam.gob.mx    # debe responder 187.218.240.83
+   ```
+2. **Puertos.** 80 y 443 abiertos (certbot necesita el 80). El 8080 y MySQL quedan solo en el servidor.
+3. **Ping a la red de CAPDAM.** *Ping* y *Escanear red* se ejecutan desde el servidor. Si no está dentro de la red de CAPDAM (o por VPN), no alcanza `10.9.1.x` y todo aparecerá como "no responde". El resto del sistema funciona igual.
 
-## 1. Paquetes del sistema
-
-PHP 8.3 o superior con las extensiones `intl`, `mbstring`, `zip`, `gd`, `pdo_mysql`, `xml`, `curl`. Ajusta `8.3` a la versión disponible en tu distribución (`apt-cache policy php`).
-
-```sh
-sudo apt update
-sudo apt install -y apache2 mysql-server git unzip iputils-ping certbot python3-certbot-apache \
-  php8.3-fpm php8.3-cli php8.3-intl php8.3-mbstring php8.3-zip php8.3-gd php8.3-mysql php8.3-xml php8.3-curl
-
-# Composer
-curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
-
-# Apache con PHP-FPM
-sudo a2enmod rewrite ssl headers proxy_fcgi setenvif
-sudo a2enconf php8.3-fpm
-```
-
-## 2. Base de datos
+## 1. Docker y Apache en el servidor (Ubuntu)
 
 ```sh
-sudo mysql
-```
-```sql
-CREATE DATABASE sosicapdam CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'sosicapdam'@'localhost' IDENTIFIED BY 'UNA-CONTRASEÑA-FUERTE';
-GRANT ALL PRIVILEGES ON sosicapdam.* TO 'sosicapdam'@'localhost';
-FLUSH PRIVILEGES;
+# Docker Engine + plugin compose
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER      # cierra sesión y vuelve a entrar para que aplique
+
+# Apache como proxy + certbot
+sudo apt install -y apache2 certbot python3-certbot-apache
+sudo a2enmod proxy proxy_http headers ssl rewrite
 ```
 
-> `docker-compose.yml` y sus contraseñas son solo para desarrollo local. En producción se usa el MySQL del servidor.
-
-## 3. Código y configuración
+## 2. Código y configuración
 
 ```sh
-cd /var/www
-sudo git clone https://github.com/CapdamDev/sosicapdam.git
-sudo chown -R $USER:www-data sosicapdam
-cd sosicapdam
+sudo mkdir -p /opt/sosicapdam
+sudo chown $USER:$USER /opt/sosicapdam
+git clone https://github.com/CapdamDev/sosicapdam.git /opt/sosicapdam
+cd /opt/sosicapdam
 
-composer install --no-dev --optimize-autoloader   # también publica el CSS/JS de Filament
-cp .env.example .env
-php artisan key:generate
+cp .env.production.example .env
+chmod 600 .env
 ```
 
-Edita `.env`:
+> Si ya clonaste con `sudo` en otra carpeta y `cp` falla con *Permission denied*, la carpeta es de root: `sudo chown -R $USER:$USER <carpeta>`.
+
+Genera la clave de la aplicación con la misma imagen (no necesita PHP en el servidor):
+
+```sh
+docker compose -f docker-compose.prod.yml build
+docker run --rm --entrypoint php sosicapdam:latest artisan key:generate --show
+```
+
+Edita `.env` y completa:
 
 ```ini
-APP_NAME="Soporte Sistemas CAPDAM"
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://soporte.tudominio
-APP_LOCALE=es
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sosicapdam
-DB_USERNAME=sosicapdam
+APP_KEY=base64:...                 # la que imprimió el comando anterior
 DB_PASSWORD=UNA-CONTRASEÑA-FUERTE
-
-SESSION_SECURE_COOKIE=true
-LOG_LEVEL=warning
+DB_ROOT_PASSWORD=OTRA-CONTRASEÑA-FUERTE
 ```
 
-> `APP_ENV=production` es importante: con él, el seeder **no** crea datos de ejemplo ni los usuarios de prueba.
+`APP_URL` ya viene como `https://soporte.capdam.gob.mx` y `DB_HOST=db` apunta al contenedor de MySQL: no los cambies.
 
-Instala la base de datos, cachea la configuración y da permisos de escritura:
+## 3. Levantar los contenedores
 
 ```sh
-php artisan migrate --seed --force
-php artisan optimize
-php artisan filament:optimize
-
-sudo chown -R www-data:www-data storage bootstrap/cache
-sudo chmod -R ug+rwX storage bootstrap/cache
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml logs -f app     # Ctrl+C para salir
 ```
 
-## 4. Apache
+Al arrancar, el contenedor corre las migraciones y cachea la configuración. Espera a ver `resuming normal operations` en el log.
 
-Crea `/etc/apache2/sites-available/sosicapdam.conf`:
-
-```apache
-<VirtualHost *:80>
-    ServerName soporte.tudominio
-    DocumentRoot /var/www/sosicapdam/public
-
-    <Directory /var/www/sosicapdam/public>
-        AllowOverride All
-        Require all granted
-        # Opcional: permitir solo la red de CAPDAM
-        # Require ip 10.9.1.0/24 IP-PUBLICA-DE-LA-OFICINA
-    </Directory>
-
-    ErrorLog ${APACHE_LOG_DIR}/sosicapdam-error.log
-    CustomLog ${APACHE_LOG_DIR}/sosicapdam-access.log combined
-</VirtualHost>
-```
+Solo la primera vez, crea los roles y el usuario administrador:
 
 ```sh
-sudo a2ensite sosicapdam
+docker compose -f docker-compose.prod.yml exec app php artisan db:seed --force
+```
+
+Con `APP_ENV=production` el seeder **no** crea datos ni usuarios de ejemplo.
+
+Comprueba que responde localmente:
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/up     # 200
+```
+
+## 4. Apache como proxy
+
+```sh
+sudo cp docker/apache/soporte.capdam.gob.mx.conf /etc/apache2/sites-available/
+sudo a2ensite soporte.capdam.gob.mx
 sudo a2dissite 000-default
 sudo apache2ctl configtest && sudo systemctl reload apache2
 ```
 
-Comprueba que `http://soporte.tudominio` muestra la pantalla de acceso antes de seguir.
+`http://soporte.capdam.gob.mx` ya debe mostrar la pantalla de acceso (todavía sin HTTPS).
+
+Para permitir solo las redes de CAPDAM, descomenta el bloque `<Location />` del archivo y pon la IP pública de la oficina.
 
 ## 5. HTTPS
 
 ```sh
-sudo certbot --apache -d soporte.tudominio
+sudo certbot --apache -d soporte.capdam.gob.mx
 ```
 
-Certbot crea el sitio en el puerto 443, instala el certificado y agrega la redirección HTTP → HTTPS. La renovación es automática; para comprobarla:
+Certbot crea el sitio `:443` con el certificado y redirige HTTP → HTTPS. La renovación es automática; para probarla:
 
 ```sh
 sudo certbot renew --dry-run
 ```
 
-Opcional, después de verificar que HTTPS funciona: agrega HSTS dentro del `<VirtualHost *:443>` que generó certbot (`sosicapdam-le-ssl.conf`):
+Opcional, una vez que HTTPS funcione: agrega HSTS dentro del `<VirtualHost *:443>` en `/etc/apache2/sites-available/soporte.capdam.gob.mx-le-ssl.conf` y recarga Apache:
 
 ```apache
 Header always set Strict-Transport-Security "max-age=31536000"
@@ -136,67 +121,77 @@ Header always set Strict-Transport-Security "max-age=31536000"
 
 ## 6. Primer acceso
 
-1. Entra a `https://soporte.tudominio` con `admin@capdam.local` / `password`.
-2. **Cambia la contraseña de inmediato**: *Administración › Usuarios › Administrador*. Cambia también el correo a uno real.
-3. Crea las cuentas del equipo de Sistemas y asígnales rol (`Técnico` o `Consulta`).
-4. Importa el inventario: *Inventario › Equipos › Importar desde GLPI*, sube el CSV, revisa la vista previa y confirma. Desde la terminal también se puede:
-   ```sh
-   php artisan inventory:import-glpi /ruta/glpi_inventory.csv --dry-run   # solo vista previa
-   php artisan inventory:import-glpi /ruta/glpi_inventory.csv
-   ```
-5. En *Red › Redes*, abre la red importada y captura su **puerta de enlace** (la importación no la conoce).
+1. Entra a `https://soporte.capdam.gob.mx` con `admin@capdam.local` / `password`.
+2. **Cambia la contraseña de inmediato** y pon un correo real: *Administración › Usuarios*.
+3. Crea las cuentas del equipo de Sistemas con rol `Técnico` o `Consulta`.
+4. Importa el inventario: *Inventario › Equipos › Importar desde GLPI*. Sube el CSV, revisa la vista previa y confirma.
+5. En *Red › Redes*, abre `10.9.1.0/24` y captura su **puerta de enlace** (la importación no la conoce).
 
-Para comprobar que el servidor puede hacer ping a la red de CAPDAM:
+Para comprobar que el contenedor alcanza la red de CAPDAM:
 
 ```sh
-sudo -u www-data ping -c 1 10.9.1.1
+docker compose -f docker-compose.prod.yml exec -u www-data app ping -c 1 10.9.1.1
 ```
 
 ## Actualizar a una nueva versión
 
 ```sh
-cd /var/www/sosicapdam
-php artisan down
+cd /opt/sosicapdam
 git pull
-composer install --no-dev --optimize-autoloader
-php artisan migrate --force
-php artisan optimize
-php artisan filament:optimize
-php artisan up
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Si se agregaron permisos nuevos en `app/Support/Permissions.php`, vuelve a correr el seeder de roles. Es seguro: no quita permisos asignados desde el panel.
+Las migraciones corren solas al arrancar el contenedor nuevo. Si se agregaron permisos en `app/Support/Permissions.php`, vuelve a correr el seeder de roles. Es seguro: no quita permisos asignados desde el panel.
 
 ```sh
-php artisan db:seed --class=RolesAndPermissionsSeeder --force
+docker compose -f docker-compose.prod.yml exec app php artisan db:seed --class=RolesAndPermissionsSeeder --force
 ```
+
+## Comandos útiles
+
+```sh
+DC="docker compose -f docker-compose.prod.yml"
+
+$DC ps                                   # estado de los contenedores
+$DC logs -f app                          # log de Apache/PHP
+$DC exec app tail -f storage/logs/laravel.log
+$DC exec app php artisan tinker          # consola de Laravel
+
+# Importar GLPI desde la terminal
+docker cp glpi_inventory.csv sosicapdam-prod-app-1:/tmp/glpi.csv
+$DC exec app php artisan inventory:import-glpi /tmp/glpi.csv --dry-run
+$DC exec app php artisan inventory:import-glpi /tmp/glpi.csv
+```
+
+En zsh usa una función en lugar de la variable: `dc() { docker compose -f docker-compose.prod.yml "$@"; }`.
 
 ## Respaldos
 
-Respaldo diario de la base de datos a las 2:00, conservando 30 días (`sudo crontab -e`):
+Respaldo diario de la base de datos a las 2:00, conservando 30 días (`crontab -e` del usuario que administra Docker):
 
 ```cron
-0 2 * * * mysqldump --single-transaction sosicapdam | gzip > /var/backups/sosicapdam-$(date +\%F).sql.gz && find /var/backups -name 'sosicapdam-*.sql.gz' -mtime +30 -delete
+0 2 * * * cd /opt/sosicapdam && docker compose -f docker-compose.prod.yml exec -T db sh -c 'mysqldump --single-transaction -u root -p"$MYSQL_ROOT_PASSWORD" sosicapdam' | gzip > /var/backups/sosicapdam-$(date +\%F).sql.gz && find /var/backups -name 'sosicapdam-*.sql.gz' -mtime +30 -delete
 ```
 
-Guarda una copia de `.env` fuera del servidor: sin su `APP_KEY` las sesiones y datos cifrados no se pueden recuperar.
+Crea la carpeta antes y dale permisos a ese usuario: `sudo mkdir -p /var/backups && sudo chown $USER /var/backups`.
+
+Restaurar un respaldo:
+
+```sh
+gunzip -c /var/backups/sosicapdam-AAAA-MM-DD.sql.gz | docker compose -f docker-compose.prod.yml exec -T db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" sosicapdam'
+```
+
+Guarda una copia de `.env` fuera del servidor: sin su `APP_KEY` no se pueden leer las sesiones ni los datos cifrados.
+
+Los datos viven en los volúmenes de Docker `sosicapdam-prod_db` (MySQL) y `sosicapdam-prod_storage` (archivos y logs). **No uses `docker compose down -v`**: borra esos volúmenes.
 
 ## Problemas comunes
 
 | Síntoma | Causa probable |
 |---|---|
-| Error 500 sin detalle | Revisa `storage/logs/laravel.log` y `/var/log/apache2/sosicapdam-error.log`. Suele ser permisos de `storage/` o `.env` incompleto. |
-| 404 en todo menos la portada | Falta `a2enmod rewrite` o `AllowOverride All`. |
-| Panel sin estilos | `APP_URL` no coincide con el dominio, o `composer install` no corrió completo (vuelve a correr `php artisan filament:upgrade`). |
-| Cambios en `.env` no se aplican | La configuración está cacheada: `php artisan optimize`. |
-| Ping siempre "no responde" | El servidor no alcanza la red de CAPDAM, o los equipos bloquean ICMP en su firewall. |
-| Subir el CSV falla | Revisa `upload_max_filesize` y `post_max_size` en `/etc/php/8.3/fpm/php.ini` (mínimo 5M) y reinicia `php8.3-fpm`. |
-
-## Si el servidor es Rocky Linux / RHEL
-
-Los pasos son los mismos con estas diferencias: Apache es `httpd`, el sitio va en `/etc/httpd/conf.d/sosicapdam.conf`, el usuario es `apache` en lugar de `www-data`, y con SELinux activo hace falta:
-
-```sh
-sudo setsebool -P httpd_can_network_connect_db 1
-sudo chcon -R -t httpd_sys_rw_content_t storage bootstrap/cache
-```
+| `502 Bad Gateway` | El contenedor no está arriba o sigue migrando: `$DC ps` y `$DC logs app`. |
+| El contenedor se reinicia en bucle | Falta `APP_KEY` en `.env`, o las contraseñas de MySQL no coinciden. Revisa `$DC logs app`. Si cambiaste `DB_PASSWORD` después del primer arranque, MySQL conserva la anterior: cámbiala dentro de MySQL o recrea el volumen (se pierden los datos). |
+| Enlaces en `http://` o el panel sin estilos | Falta `RequestHeader set X-Forwarded-Proto` en Apache, o `APP_URL` no es `https://soporte.capdam.gob.mx`. |
+| Cambios en `.env` no se aplican | Reinicia el contenedor: `$DC restart app`. |
+| Ping siempre "no responde" | El servidor no alcanza la red de CAPDAM, o los equipos bloquean ICMP. |
+| `cp: cannot create regular file '.env': Permission denied` | La carpeta del proyecto es de root: `sudo chown -R $USER:$USER /opt/sosicapdam`. |

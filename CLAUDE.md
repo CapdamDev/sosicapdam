@@ -20,6 +20,10 @@ vendor/bin/pint                           # format (run before finishing)
 - Tests use the MySQL database `sosicapdam_test` in the same container (set in `phpunit.xml`). PHP here has no `pdo_sqlite` and no `bcmath`, so don't switch tests to SQLite or add packages that need bcmath (e.g. `laravel-lang/common`). Spanish validation messages are hand-maintained in `lang/es/`.
 - Node is not installed. Don't add custom Tailwind classes or Blade views that need a Vite build; build UI from Filament schema components (Section, TextEntry, Callout, KeyValueEntry...) like `NetworkCalculator` does.
 
+## Production
+
+Production (`https://soporte.capdam.gob.mx`, server 187.218.240.83) runs **only in Docker**: `Dockerfile` (php:8.5-apache) + `docker-compose.prod.yml` (app on `127.0.0.1:8080`, MySQL 8.4 with no exposed port), behind the host's Apache reverse proxy with certbot (`docker/apache/soporte.capdam.gob.mx.conf`). The host's own PHP is 8.3 and must not be used. Fix runtime/version problems in the image, never by pinning `config.platform.php` in composer.json. `docker/entrypoint.sh` runs migrations and caches config on every start. `bootstrap/app.php` trusts all proxies, which is safe only because the container port is bound to localhost. The full procedure is in `DEPLOY.md`. To test the prod stack locally, copy the compose file to a scratch dir with its own `.env` and a different project `name:` so it doesn't clash with the dev `docker-compose.yml`.
+
 ## Architecture
 
 **Permissions**: `app/Support/Permissions.php` is the single source of truth. Permissions are `<module>.<ability>` (`view|create|update|delete`) plus extras (`ip_addresses.ping`, `tools.network_calculator`). `RolesAndPermissionsSeeder` is idempotent: it creates missing permissions, re-syncs `Administrador` to *all* permissions, and only adds defaults to other roles (`Técnico`, `Consulta`) without removing grants made in the panel. There is deliberately **no `Gate::before` super-admin bypass**, so policy rules (can't delete yourself, `Administrador` role can't be edited or deleted) apply to admins too.
