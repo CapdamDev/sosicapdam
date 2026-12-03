@@ -34,7 +34,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->sidebarCollapsibleOnDesktop()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->navigationGroups([
+                NavigationGroup::make('Soporte'),
                 NavigationGroup::make('Inventario'),
                 NavigationGroup::make('Red'),
                 NavigationGroup::make('Administración')->collapsed(),

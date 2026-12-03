@@ -4,6 +4,7 @@ Sistema de soporte del departamento de Sistemas de CAPDAM, hecho con Laravel 13 
 
 ## Módulos
 
+- **Tickets de soporte**: el personal reporta problemas en `https://soporte.capdam.gob.mx/` sin iniciar sesión (Soporte general: internet, red empresarial, Empress System, AGUACOM, equipo; Software: programación, accesos, credenciales, contraseñas) y recibe un folio. Los técnicos ven los reportes en el panel, los clasifican por urgencia, los toman y los resuelven. Reciben una notificación en el panel por cada reporte nuevo.
 - **Inventario de equipos**: PCs, laptops, impresoras, servidores y equipo de red, con especificaciones, sede, departamento, responsable, garantía y las IPs asignadas.
 - **Importación desde GLPI**: botón *Importar desde GLPI* en Equipos (sube el CSV, revisa la vista previa y confirma) o `php artisan inventory:import-glpi archivo.csv --dry-run`. Se puede repetir con exportaciones nuevas: actualiza en vez de duplicar.
 - **Redes y direcciones IP**: segmentos con VLAN, puerta de enlace y DNS; pool de IPs por red (disponible / asignada / reservada); siguiente IP libre; ping individual, por lote o escaneo de toda la red para detectar IPs en uso no documentadas.

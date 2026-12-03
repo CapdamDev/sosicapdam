@@ -8,9 +8,11 @@ use App\Filament\Resources\Equipment\EquipmentResource;
 use App\Filament\Resources\IpAddresses\IpAddressResource;
 use App\Filament\Resources\Networks\NetworkResource;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Tickets\TicketResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Equipment;
 use App\Models\Network;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Support\Permissions;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -35,9 +37,14 @@ class PanelAccessTest extends TestCase
         $network = Network::factory()->create();
         $network->generateAddresses();
         $equipment = Equipment::factory()->create();
+        $ticket = Ticket::factory()->create();
 
         $urls = [
             '/admin',
+            TicketResource::getUrl(),
+            TicketResource::getUrl('create'),
+            TicketResource::getUrl('view', ['record' => $ticket]),
+            TicketResource::getUrl('edit', ['record' => $ticket]),
             NetworkCalculator::getUrl(),
             DepartmentResource::getUrl(),
             EquipmentResource::getUrl(),

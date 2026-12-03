@@ -126,7 +126,10 @@ Header always set Strict-Transport-Security "max-age=31536000"
 
 ## 6. Primer acceso
 
-1. Entra a `https://soporte.capdam.gob.mx` con `admin@capdam.local` / `password`.
+- `https://soporte.capdam.gob.mx/` es el **formulario público** para que el personal reporte problemas (sin cuenta).
+- `https://soporte.capdam.gob.mx/admin` es el **panel** del equipo de Sistemas.
+
+1. Entra a `https://soporte.capdam.gob.mx/admin` con `admin@capdam.local` / `password`.
 2. **Cambia la contraseña de inmediato** y pon un correo real: *Administración › Usuarios*.
 3. Crea las cuentas del equipo de Sistemas con rol `Técnico` o `Consulta`.
 4. Importa el inventario: *Inventario › Equipos › Importar desde GLPI*. Sube el CSV, revisa la vista previa y confirma.
@@ -146,11 +149,7 @@ git pull
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Las migraciones corren solas al arrancar el contenedor nuevo. Si se agregaron permisos en `app/Support/Permissions.php`, vuelve a correr el seeder de roles. Es seguro: no quita permisos asignados desde el panel.
-
-```sh
-docker compose -f docker-compose.prod.yml exec app php artisan db:seed --class=RolesAndPermissionsSeeder --force
-```
+Al arrancar, el contenedor corre las migraciones y actualiza los permisos de los roles (agrega los de módulos nuevos sin quitar los que se asignaron desde el panel). No hay pasos manuales.
 
 ## Comandos útiles
 
@@ -172,19 +171,29 @@ En zsh usa una función en lugar de la variable: `dc() { docker compose -f docke
 
 ## Respaldos
 
-Respaldo diario de la base de datos a las 2:00, conservando 30 días (`crontab -e` del usuario que administra Docker):
+`docker/backup.sh` vuelca la base de datos con `mysqldump`, la comprime, verifica que el archivo sea válido y borra los respaldos de más de 30 días. Los guarda en `~/backups/sosicapdam/` del usuario que administra Docker (no necesita sudo).
+
+En el servidor ya está programado a las 2:00 en el crontab de `capdamredes`:
 
 ```cron
-0 2 * * * cd /var/www/sosicapdam && docker compose -f docker-compose.prod.yml exec -T db sh -c 'mysqldump --single-transaction -u root -p"$MYSQL_ROOT_PASSWORD" sosicapdam' | gzip > /var/backups/sosicapdam-$(date +\%F).sql.gz && find /var/backups -name 'sosicapdam-*.sql.gz' -mtime +30 -delete
+0 2 * * * /var/www/sosicapdam/docker/backup.sh >> $HOME/backups/sosicapdam/backup.log 2>&1
 ```
 
-Crea la carpeta antes y dale permisos a ese usuario: `sudo mkdir -p /var/backups && sudo chown $USER /var/backups`.
-
-Restaurar un respaldo:
+Para instalarlo en otro servidor: `crontab -e` y pega esa línea. Para correrlo a mano y revisar el log:
 
 ```sh
-gunzip -c /var/backups/sosicapdam-AAAA-MM-DD.sql.gz | docker compose -f docker-compose.prod.yml exec -T db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" sosicapdam'
+/var/www/sosicapdam/docker/backup.sh
+tail ~/backups/sosicapdam/backup.log
 ```
+
+Restaurar un respaldo (el archivo ya incluye `CREATE DATABASE` y `USE`):
+
+```sh
+gunzip -c ~/backups/sosicapdam/sosicapdam-AAAA-MM-DD_HHMM.sql.gz \
+  | docker compose -f docker-compose.prod.yml exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root'
+```
+
+Los respaldos quedan en el mismo servidor: cópialos periódicamente a otro lugar (otro servidor, NAS o nube) para protegerte de una falla del disco.
 
 Guarda una copia de `.env` fuera del servidor: sin su `APP_KEY` no se pueden leer las sesiones ni los datos cifrados.
 

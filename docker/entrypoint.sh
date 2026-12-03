@@ -10,6 +10,8 @@ if [ -z "$APP_KEY" ] && ! grep -q '^APP_KEY=base64:' .env 2>/dev/null; then
 fi
 
 php artisan migrate --force
+# Idempotent: adds permissions introduced by new modules, keeps grants made in the panel.
+php artisan db:seed --class=RolesAndPermissionsSeeder --force
 php artisan optimize
 php artisan filament:optimize
 

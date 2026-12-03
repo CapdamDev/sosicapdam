@@ -3,9 +3,12 @@
 namespace Database\Seeders;
 
 use App\Enums\IpStatus;
+use App\Enums\TicketPriority;
+use App\Enums\TicketTopic;
 use App\Models\Department;
 use App\Models\Equipment;
 use App\Models\Network;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -56,6 +59,8 @@ class DemoDataSeeder extends Seeder
             ->limit(25)
             ->get();
 
+        $this->seedTickets($tecnico);
+
         Equipment::factory(40)
             ->recycle($departments)
             ->create()
@@ -66,5 +71,13 @@ class DemoDataSeeder extends Seeder
                     'hostname' => $equipment->hostname,
                 ]);
             });
+    }
+
+    private function seedTickets(User $tecnico): void
+    {
+        Ticket::factory(6)->create();
+        Ticket::factory()->create(['topic' => TicketTopic::Aguacom, 'priority' => TicketPriority::Urgent])->take($tecnico);
+        Ticket::factory()->create(['topic' => TicketTopic::Password, 'priority' => TicketPriority::Low])
+            ->resolve('Se restableció la contraseña y se pidió cambiarla al iniciar sesión.');
     }
 }
