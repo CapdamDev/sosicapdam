@@ -1,0 +1,67 @@
+# Guía para técnicos de Sistemas
+
+Cómo atender los reportes de soporte en **https://soporte.capdam.gob.mx/admin**.
+
+## Direcciones del sistema
+
+| Dirección | Quién la usa | Para qué |
+|---|---|---|
+| https://soporte.capdam.gob.mx/ | Todo el personal, sin cuenta | Reportar un problema. Al enviar recibe un folio (`TK-00012`). |
+| https://soporte.capdam.gob.mx/consultar | Todo el personal, sin cuenta | Ver el estado de un folio. |
+| https://soporte.capdam.gob.mx/register | Personal (opcional) | Crear una cuenta para seguir sus propios reportes. |
+| https://soporte.capdam.gob.mx/login | Personal con cuenta | Iniciar sesión. |
+| https://soporte.capdam.gob.mx/mis-tickets | Personal con cuenta | Su historial de reportes, en tiempo real. |
+| https://soporte.capdam.gob.mx/admin | Equipo de Sistemas | El panel: tickets, inventario, red y administración. |
+
+Comparte con el personal la primera dirección; las demás están enlazadas al pie del formulario.
+
+**Las cuentas del personal y las del equipo de Sistemas son distintas.** Una cuenta creada en `/register` no tiene rol y no puede entrar a `/admin`. Las cuentas de técnicos las crea un administrador en *Administración › Usuarios* con rol `Técnico` o `Consulta`.
+
+## Qué ve el personal
+
+- **Sin cuenta:** con el folio en `/consultar` ve el estado, si ya lo atiende un técnico, el tema y las fechas. **No** ve nombres, la descripción ni la solución: los folios son consecutivos y cualquiera podría probar otros números.
+- **Con cuenta:** en *Mis tickets* ve sus reportes completos, incluida **la solución que escribas al resolver**, y recibe un aviso (campana) cuando tomas su ticket o cambia de estado. Escribe la solución pensando en que el usuario la va a leer.
+- Solo aparecen en *Mis tickets* los reportes enviados con la sesión iniciada. Los reportes anónimos anteriores no se ligan a la cuenta.
+- En la página de un ticket, **Cuenta del reportante** indica que esa persona tiene cuenta y recibe avisos.
+
+## Atender un ticket
+
+Cada reporte nuevo llega como notificación a la campana del panel (se actualiza cada 30 segundos) y aparece en *Soporte › Tickets*, pestaña **Nuevos**.
+
+1. **Clasificar** la urgencia. El usuario no la elige; la decide el técnico:
+
+   | Urgencia | Cuándo |
+   |---|---|
+   | Baja | Puede esperar; no impide trabajar |
+   | Media | Afecta el trabajo pero hay alternativa |
+   | Alta | Impide trabajar a una persona |
+   | Urgente | Detiene un área o un servicio crítico |
+
+2. **Tomar** el ticket: queda a tu nombre y pasa a *En proceso*. Si ya lo tenía otro técnico, pide confirmación.
+3. Si dependes de un tercero (proveedor, pieza, otra área), cambia el estado a *En espera* con *Editar*.
+4. **Resolver**: escribe qué se hizo. El ticket pasa a *Resuelto* y, si el usuario tiene cuenta, recibe la solución.
+
+Pestañas: *Abiertos* (nuevos, en proceso y en espera), *Nuevos*, *En proceso*, *Resueltos* y *Todos*.
+
+Tipos de reporte:
+
+- **Soporte general:** sin internet, red empresarial, Empress System, AGUACOM, equipo de cómputo, impresora o escáner, teléfono, otro.
+- **Software:** programación / sistemas internos, accesos y permisos, credenciales / cuentas, contraseñas, correo, instalación de programas, otro.
+
+## Historial por equipo y por persona
+
+- **Por equipo:** abre el equipo en *Inventario › Equipos*; la pestaña **Historial de tickets** muestra todos sus reportes. La columna **Tickets** de la lista de equipos (ordenable) ayuda a detectar los equipos con más fallas.
+- **Por persona:** en *Tickets*, busca su nombre. Encuentra los tickets que reportó **y** los de los equipos donde es Responsable. También puedes buscar por nombre del equipo, número de inventario (`CAP-00011`) o serie.
+- En cada ticket se ven el Responsable del equipo y cuántos tickets anteriores tiene, con enlace a su historial.
+
+Un ticket se liga al equipo automáticamente cuando lo que el usuario escribió coincide con el nombre, número de inventario o serie de un equipo, o cuando su nombre completo coincide con el Responsable de **un solo** equipo. Si no se ligó, edita el ticket y elige el equipo: a partir de ahí aparece en su historial.
+
+## Dirección y Departamento
+
+Mientras no haya Direcciones capturadas, el formulario pide Dirección y Departamento como texto libre. Al capturarlas en *Organización › Direcciones* y *Organización › Departamentos*, el formulario cambia solo a listas: primero la Dirección y después solo sus departamentos (con un campo para escribir uno que no esté). Los tickets se pueden filtrar por Dirección.
+
+## Ayudar al personal
+
+- **Perdió el folio:** si tiene cuenta, está en *Mis tickets*. Si no, búscalo en *Tickets* por su nombre.
+- **Olvidó su contraseña:** el sistema aún no envía correos, así que no hay "olvidé mi contraseña". Un administrador la cambia en *Administración › Usuarios*.
+- **"Demasiados intentos":** el formulario acepta 5 reportes cada 10 minutos por conexión, y la consulta de folios 30. En una oficina detrás de una sola IP pública se comparte el límite; espera unos minutos.

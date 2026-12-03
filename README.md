@@ -2,6 +2,24 @@
 
 Sistema de soporte del departamento de Sistemas de CAPDAM, hecho con Laravel 13 y Filament 5.
 
+## Direcciones
+
+| URL | Para | Uso |
+|---|---|---|
+| https://soporte.capdam.gob.mx/ | Todo el personal (sin cuenta) | Reportar un problema y recibir un folio |
+| https://soporte.capdam.gob.mx/consultar | Todo el personal (sin cuenta) | Consultar el estado de un folio |
+| https://soporte.capdam.gob.mx/register | Personal (opcional) | Crear una cuenta para seguir sus reportes |
+| https://soporte.capdam.gob.mx/login | Personal con cuenta | Iniciar sesión |
+| https://soporte.capdam.gob.mx/mis-tickets | Personal con cuenta | Historial de sus reportes en tiempo real, con avisos |
+| https://soporte.capdam.gob.mx/admin | Equipo de Sistemas | Panel: tickets, inventario, red, administración |
+
+Las cuentas creadas en `/register` no tienen rol y no entran a `/admin`.
+
+## Documentación
+
+- [Guía para técnicos](docs/GUIA-TECNICOS.md): atender tickets, urgencias, historial por equipo y por persona, ayudar al personal.
+- [Despliegue en producción](DEPLOY.md): Docker, Apache, HTTPS, respaldos.
+
 ## Módulos
 
 - **Tickets de soporte**: el personal reporta problemas en `https://soporte.capdam.gob.mx/` sin iniciar sesión (Soporte general: internet, red empresarial, Empress System, AGUACOM, equipo; Software: programación, accesos, credenciales, contraseñas) y recibe un folio. Los técnicos ven los reportes en el panel, los clasifican por urgencia, los toman y los resuelven. Reciben una notificación en el panel por cada reporte nuevo. Cualquiera puede consultar el estado de un folio en `/consultar`; quien quiera, crea una cuenta opcional (`/register`) para ver su historial en "Mis tickets" y recibir avisos cuando su ticket cambia.
@@ -37,4 +55,4 @@ php artisan test
 
 ## Producción
 
-Ver [DEPLOY.md](DEPLOY.md).
+Ver [DEPLOY.md](DEPLOY.md). Las mismas rutas existen en local: http://localhost:8000/, `/consultar`, `/register`, `/mis-tickets` y `/admin`.
