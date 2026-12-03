@@ -68,3 +68,24 @@ Mientras no haya Direcciones capturadas, el formulario pide Dirección y Departa
 - **Quiere ver un reporte anterior en su cuenta:** dale el folio y el código de acceso, o ligalo tú desde *Editar*.
 - **Olvidó su contraseña:** el sistema aún no envía correos, así que no hay "olvidé mi contraseña". Un administrador la cambia en *Administración › Usuarios*.
 - **"Demasiados intentos":** el formulario acepta 5 reportes cada 10 minutos por conexión, la consulta de folios 30 y *Agregar ticket* 10. En una oficina detrás de una sola IP pública se comparte el límite; espera unos minutos.
+
+## Reportes (Jefe de Sistemas)
+
+*Soporte › Reportes* (`/admin/reportes`). Requiere el permiso **Tickets: reportes y métricas**, que por omisión solo tiene `Administrador` (incluye el ranking de técnicos); se puede dar a otro rol en *Administración › Roles*.
+
+**Periodo:** semanal (lunes a domingo), quincenal (1–15 y 16–fin de mes), mensual, trimestral, anual o personalizado. Elige cualquier día dentro del periodo, o usa *Anterior* / *Siguiente*. Se puede filtrar por técnico, tipo (Soporte general / Software) y Dirección. Cada cifra se compara con el periodo anterior de la misma duración.
+
+| Métrica | Qué mide |
+|---|---|
+| Recibidos | Tickets reportados en el periodo |
+| Resueltos | Tickets resueltos en el periodo (aunque se hayan reportado antes) |
+| Pendientes ahora | Abiertos en este momento, sin importar el periodo |
+| Espera | Del reporte a que un técnico lo toma |
+| Tiempo de solución | Del reporte a resuelto (lo que vive el usuario) |
+| Atención | De que se toma a que se resuelve (el trabajo del técnico) |
+| Cumplimiento de metas | % de resueltos dentro de la meta de su urgencia: Urgente 4 h, Alta 8 h, Media 24 h, Baja 72 h. Los que no tienen urgencia no cuentan: clasifícalos |
+| Tasa de resolución | De los recibidos en el periodo, cuántos ya se cerraron |
+
+Los tiempos son de reloj (incluyen noches y fines de semana) y se muestran como promedio y **mediana**: la mediana no se deforma por un ticket que se quedó abierto una semana.
+
+También muestra: recibidos vs resueltos por día/semana/mes, temas más reportados, a qué hora y qué día llegan los reportes, ranking de técnicos, desempeño por urgencia, áreas que más reportan, equipos con más fallas y los abiertos más antiguos. **Exportar CSV** descarga cada ticket del periodo con sus tiempos (se abre en Excel).

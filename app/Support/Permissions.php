@@ -34,7 +34,11 @@ final class Permissions
     public const EXTRA = [
         'ip_addresses.ping' => 'Direcciones IP: verificar con ping',
         'tools.network_calculator' => 'Herramientas: calculadora de redes',
+        'tickets.reports' => 'Tickets: reportes y métricas (incluye ranking de técnicos)',
     ];
+
+    /** Only the super admin gets these by default; grant them to other roles in the panel. */
+    public const ADMIN_ONLY = ['tickets.reports'];
 
     /** @return array<string, string> permission name => label */
     public static function all(): array
@@ -60,7 +64,7 @@ final class Permissions
     public static function defaultRoles(): array
     {
         $all = array_keys(self::all());
-        $operational = array_filter($all, fn (string $p) => ! str_starts_with($p, 'users.') && ! str_starts_with($p, 'roles.'));
+        $operational = array_filter($all, fn (string $p) => ! str_starts_with($p, 'users.') && ! str_starts_with($p, 'roles.') && ! in_array($p, self::ADMIN_ONLY, true));
         $readOnly = array_filter($all, fn (string $p) => str_ends_with($p, '.view') && ! str_starts_with($p, 'users.') && ! str_starts_with($p, 'roles.'));
 
         return [

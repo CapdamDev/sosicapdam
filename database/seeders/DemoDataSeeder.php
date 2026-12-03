@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\IpStatus;
 use App\Enums\TicketPriority;
+use App\Enums\TicketStatus;
 use App\Enums\TicketTopic;
 use App\Models\Department;
 use App\Models\Directorate;
@@ -12,6 +13,7 @@ use App\Models\Network;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 
 /** Sample data for local development only. */
 class DemoDataSeeder extends Seeder
@@ -86,6 +88,66 @@ class DemoDataSeeder extends Seeder
                     'hostname' => $equipment->hostname,
                 ]);
             });
+
+        $this->seedTicketHistory($tecnico, $departments);
+    }
+
+    /**
+     * About four months of resolved tickets so the reports page has data:
+     * office hours, two technicians, a few PCs that fail repeatedly.
+     */
+    private function seedTicketHistory(User $tecnico, Collection $departments): void
+    {
+        $segundo = User::query()->firstOrCreate(
+            ['email' => 'tecnico2@capdam.local'],
+            ['name' => 'Segundo técnico', 'password' => 'password'],
+        );
+        $segundo->assignRole('Técnico');
+
+        $technicians = [$tecnico, $tecnico, $segundo];
+        $problemPcs = Equipment::query()->inRandomOrder()->limit(4)->get();
+        $topics = [TicketTopic::NoInternet, TicketTopic::NoInternet, TicketTopic::Printer, TicketTopic::Password, TicketTopic::Password,
+            TicketTopic::Hardware, TicketTopic::EmpressSystem, TicketTopic::Aguacom, TicketTopic::Access, TicketTopic::Email, TicketTopic::Installation];
+        $priorities = [TicketPriority::Low, TicketPriority::Medium, TicketPriority::Medium, TicketPriority::High, TicketPriority::Urgent, null];
+
+        for ($day = now()->subMonths(4)->startOfDay(); $day->lessThan(today()); $day = $day->addDay()) {
+            if ($day->isWeekend()) {
+                continue;
+            }
+
+            foreach (range(1, random_int(0, 5)) as $ignored) {
+                $created = $day->copy()->setTime(random_int(8, 16), random_int(0, 59));
+                $priority = fake()->randomElement($priorities);
+                $department = $departments->random();
+                $tech = fake()->randomElement($technicians);
+                $taken = $created->copy()->addMinutes(random_int(3, 180));
+                $resolved = $taken->copy()->addMinutes(match ($priority) {
+                    TicketPriority::Urgent => random_int(20, 300),
+                    TicketPriority::High => random_int(30, 600),
+                    TicketPriority::Low => random_int(60, 5000),
+                    default => random_int(30, 1800),
+                });
+
+                $ticket = Ticket::factory()->make([
+                    'topic' => fake()->randomElement($topics),
+                    'priority' => $priority,
+                    'department_id' => $department->id,
+                    'directorate_name' => null,
+                    'area_name' => null,
+                    'equipment_reference' => 'demo',
+                ]);
+                $ticket->forceFill([
+                    'equipment_id' => random_int(1, 5) === 1 ? $problemPcs->random()->id : null,
+                    'assigned_to' => $tech->id,
+                    'status' => TicketStatus::Resolved,
+                    'resolution' => 'Atendido (dato de ejemplo).',
+                    'created_at' => $created,
+                    'updated_at' => $resolved,
+                    'taken_at' => $taken,
+                    'resolved_at' => $resolved,
+                ])->save();
+            }
+        }
     }
 
     private function seedTickets(User $tecnico): void

@@ -35,6 +35,20 @@ enum TicketPriority: string implements HasColor, HasDescription, HasIcon, HasLab
         };
     }
 
+    /**
+     * Target time to solve, from report to resolution, in calendar hours.
+     * Used by the reports to measure compliance.
+     */
+    public function targetHours(): int
+    {
+        return match ($this) {
+            self::Urgent => 4,
+            self::High => 8,
+            self::Medium => 24,
+            self::Low => 72,
+        };
+    }
+
     public function getColor(): string
     {
         return match ($this) {

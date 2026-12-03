@@ -17,12 +17,13 @@ Las cuentas creadas en `/register` no tienen rol y no entran a `/admin`.
 
 ## Documentación
 
-- [Guía para técnicos](docs/GUIA-TECNICOS.md): atender tickets, urgencias, historial por equipo y por persona, ayudar al personal.
+- [Guía para técnicos](docs/GUIA-TECNICOS.md): atender tickets, urgencias, historial por equipo y por persona, ayudar al personal, y qué mide cada reporte.
 - [Despliegue en producción](DEPLOY.md): Docker, Apache, HTTPS, respaldos.
 
 ## Módulos
 
 - **Tickets de soporte**: el personal reporta problemas en `https://soporte.capdam.gob.mx/` sin iniciar sesión (Soporte general: internet, red empresarial, Empress System, AGUACOM, equipo; Software: programación, accesos, credenciales, contraseñas) y recibe un folio. Los técnicos ven los reportes en el panel, los clasifican por urgencia, los toman y los resuelven. Reciben una notificación en el panel por cada reporte nuevo. Cualquiera puede consultar el estado de un folio en `/consultar`; quien quiera, crea una cuenta opcional (`/register`) para ver su historial en "Mis tickets" y recibir avisos cuando su ticket cambia.
+- **Reportes** (`/admin/reportes`, Jefe de Sistemas): semanal, quincenal, mensual, trimestral, anual o personalizado. Recibidos y resueltos, tiempos de espera, solución y atención (promedio y mediana), cumplimiento de metas por urgencia, ranking de técnicos, temas, áreas y equipos con más reportes, horas pico y exportación a CSV. Definiciones en la [guía](docs/GUIA-TECNICOS.md#reportes-jefe-de-sistemas).
 - **Organización**: catálogo de Direcciones y sus Departamentos, usado en el formulario de tickets y en el inventario.
 - **Inventario de equipos**: PCs, laptops, impresoras, servidores y equipo de red, con especificaciones, sede, departamento, responsable, garantía y las IPs asignadas.
 - **Importación desde GLPI**: botón *Importar desde GLPI* en Equipos (sube el CSV, revisa la vista previa y confirma) o `php artisan inventory:import-glpi archivo.csv --dry-run`. Se puede repetir con exportaciones nuevas: actualiza en vez de duplicar.
