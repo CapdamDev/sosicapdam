@@ -32,3 +32,7 @@ Entra a http://localhost:8000/admin con `admin@capdam.local` / `password` (cámb
 docker exec sosicapdam_db mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS sosicapdam_test; GRANT ALL ON sosicapdam_test.* TO 'sosicapdam'@'%';"
 php artisan test
 ```
+
+## Producción
+
+Ver [DEPLOY.md](DEPLOY.md).
