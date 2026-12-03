@@ -15,8 +15,9 @@ services:
       - ./.env:/var/www/html/.env:ro
       - storage:/var/www/html/storage
     # Only the host's Apache (reverse proxy with HTTPS) can reach the app.
+    # 8092 because the prod server already uses 8080/8090/8091/8095 for other apps.
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:${APP_PORT:-8092}:80"
 
   db:
     image: mysql:8.4
