@@ -100,7 +100,7 @@ Crea `/etc/apache2/sites-available/sosicapdam.conf`:
         AllowOverride All
         Require all granted
         # Opcional: permitir solo la red de CAPDAM
-        # Require ip 10.9.1.0/24 187.218.240.0/24
+        # Require ip 10.9.1.0/24 IP-PUBLICA-DE-LA-OFICINA
     </Directory>
 
     ErrorLog ${APACHE_LOG_DIR}/sosicapdam-error.log
