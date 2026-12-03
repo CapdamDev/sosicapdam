@@ -1,0 +1,7 @@
+﻿"Nombre";"Usuario alterno";"UUID";"Número de serie";"Tipo";"Sistema Operativo - Nombre";"Ubicación";"Última modificación"
+"PC-UNO";"USUARIO UNO ";"10.50.1.10";"SER-001";"PC";"Windows 11 Pro";"Sede Norte";"01-08-2026 10:00"
+"AIO-DOS";"USUARIO DOS";"10.50.1.11";"SER-002";"Todo en uno/All in one";"";"Sede Norte";"01-08-2026 10:05"
+"PC-TRES";"USUARIO TRES";"10.50.1.12";"S/N";"PC";"";"Sede Norte";"01-08-2026 10:10"
+"PC-REPETIDA";"USUARIO CUATRO";"10.50.1.13";"SER-004";"PC";"";"Sede Norte";"01-08-2026 10:15"
+"PC-REPETIDA";"USUARIO CINCO";"10.50.1.14";"SER-005";"Tableta";"";"Sede Norte";"01-08-2026 10:20"
+"SIN-IP";"USUARIO SEIS";"";"SER-006";"PC";"";"";"01-08-2026 10:25"

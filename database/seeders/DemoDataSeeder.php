@@ -1,0 +1,70 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\IpStatus;
+use App\Models\Department;
+use App\Models\Equipment;
+use App\Models\Network;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+/** Sample data for local development only. */
+class DemoDataSeeder extends Seeder
+{
+    public function run(): void
+    {
+        if (Network::query()->exists()) {
+            return;
+        }
+
+        $tecnico = User::query()->firstOrCreate(
+            ['email' => 'tecnico@capdam.local'],
+            ['name' => 'Técnico de soporte', 'password' => 'password'],
+        );
+        $tecnico->assignRole('Técnico');
+
+        $consulta = User::query()->firstOrCreate(
+            ['email' => 'consulta@capdam.local'],
+            ['name' => 'Usuario de consulta', 'password' => 'password'],
+        );
+        $consulta->assignRole('Consulta');
+
+        $departments = collect(['Sistemas', 'Comercial', 'Contabilidad', 'Recursos Humanos', 'Operación', 'Dirección'])
+            ->map(fn (string $name) => Department::factory()->create(['name' => $name]));
+
+        $oficinas = Network::factory()->create([
+            'name' => 'Oficinas centrales',
+            'network_address' => '192.168.10.0',
+            'prefix' => 24,
+            'gateway' => '192.168.10.1',
+            'vlan_id' => 10,
+        ]);
+        Network::factory()->create([
+            'name' => 'Servidores',
+            'network_address' => '10.10.0.0',
+            'prefix' => 27,
+            'gateway' => '10.10.0.1',
+            'vlan_id' => 20,
+        ]);
+
+        $oficinas->generateAddresses();
+
+        $freeIps = $oficinas->ipAddresses()
+            ->where('status', IpStatus::Available)
+            ->orderBy('address_long')
+            ->limit(25)
+            ->get();
+
+        Equipment::factory(40)
+            ->recycle($departments)
+            ->create()
+            ->take(25)
+            ->each(function (Equipment $equipment, int $i) use ($freeIps): void {
+                $freeIps[$i]->update([
+                    'equipment_id' => $equipment->id,
+                    'hostname' => $equipment->hostname,
+                ]);
+            });
+    }
+}

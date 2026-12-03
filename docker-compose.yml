@@ -1,0 +1,17 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: sosicapdam_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: sosicapdam
+      MYSQL_USER: sosicapdam
+      MYSQL_PASSWORD: sosicapdam
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3310:3306"
+    volumes:
+      - sosicapdam_db:/var/lib/mysql
+
+volumes:
+  sosicapdam_db:

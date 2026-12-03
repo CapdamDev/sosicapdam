@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+IT support system ("Soporte de Sistemas") for the Sistemas department of CAPDAM. Laravel 13 + Filament 5 (Livewire 4) admin panel at `/admin` (`/` redirects there), Spatie Laravel Permission for roles. UI text is **Spanish** (`APP_LOCALE=es`); code identifiers, table and column names are English. More modules are planned: extend the existing patterns instead of adding parallel ones.
+
+## Commands
+
+```sh
+docker compose up -d                      # MySQL 8 on 127.0.0.1:3310 (db/user/pass: sosicapdam)
+php artisan migrate:fresh --seed          # roles + admin@capdam.local / password; demo data when APP_ENV=local
+php artisan serve                         # http://localhost:8000/admin
+php artisan test --compact                # full suite
+php artisan test --compact --filter=SubnetTest          # one class / method
+vendor/bin/pint                           # format (run before finishing)
+```
+
+- Tests use the MySQL database `sosicapdam_test` in the same container (set in `phpunit.xml`). PHP here has no `pdo_sqlite` and no `bcmath`, so don't switch tests to SQLite or add packages that need bcmath (e.g. `laravel-lang/common`). Spanish validation messages are hand-maintained in `lang/es/`.
+- Node is not installed. Don't add custom Tailwind classes or Blade views that need a Vite build; build UI from Filament schema components (Section, TextEntry, Callout, KeyValueEntry...) like `NetworkCalculator` does.
+
+## Architecture
+
+**Permissions**: `app/Support/Permissions.php` is the single source of truth. Permissions are `<module>.<ability>` (`view|create|update|delete`) plus extras (`ip_addresses.ping`, `tools.network_calculator`). `RolesAndPermissionsSeeder` is idempotent: it creates missing permissions, re-syncs `Administrador` to *all* permissions, and only adds defaults to other roles (`Técnico`, `Consulta`) without removing grants made in the panel. There is deliberately **no `Gate::before` super-admin bypass**, so policy rules (can't delete yourself, `Administrador` role can't be edited or deleted) apply to admins too.
+- To add a module: add it to `Permissions::MODULES`, create `XPolicy extends ModulePolicy` (returns the module key), re-run the seeder. App model policies are auto-discovered; Spatie's `Role` is registered manually in `AppServiceProvider`.
+- Panel access requires at least one role (`User::canAccessPanel`). Custom pages and widgets check permissions in `canAccess()` / `canView()`.
+
+**IP management**: `app/Support/Network/Subnet.php` is a pure, immutable IPv4 calculator (unsigned 32-bit ints). Everything network-related goes through it: form validation, the calculator page, the models.
+- `Network` saves the real network address even if a host IP is typed. It owns `generateAddresses()` (one row per usable host, gateway as `Reserved`, max /20), `nextAvailableAddress()` (treats addresses without rows as free) and `usage()`. Address/prefix are locked in the form once IP rows exist.
+- `IpAddress` keeps `address_long` in sync on save (use it for ordering/range queries, never sort the string). Setting `equipment_id` forces status `Assigned`; `release()` clears it.
+- `Pinger` shells out to Linux `ping` through `Process::pool` (64 concurrent). `NetworkScanner` pings a whole network (max /22) and reports *undocumented* hosts: they answer but are marked available, which suggests an IP conflict. In tests, fake it with `Process::fake()`.
+
+**GLPI import**: `app/Support/Import/GlpiInventoryImporter.php` imports GLPI's Spanish "Computadoras" CSV export (BOM, `;`, CRLF; Windows-1252 is converted). In CAPDAM's export the **`UUID` column holds the IP address**; `Ubicación` maps to `equipment.site` (Sede). Equipment is matched by serial (`S/N` and similar count as none), falling back to hostname, so re-imports update instead of duplicating. GLPI values overwrite only non-empty fields. New equipment gets the next `CAP-NNNNN` number (the factory uses `DEMO-` so demo data never shifts that sequence). An IP outside every registered network creates that network with the chosen prefix. An IP owned by another device is left alone with a warning. `preview()` runs the same code in a rolled-back transaction, so preview and import can't drift. Both entry points use it: the `ImportGlpiAction` wizard on the Equipos list and `php artisan inventory:import-glpi <file> [--dry-run] [--prefix=24]`. The test fixture `tests/Fixtures/glpi_inventory.csv` is synthetic; never commit real exports (they contain employee names).
+
+**Filament layout**: resources live in `app/Filament/Resources/<Plural>/` with separate `Schemas/*Form|*Infolist` and `Tables/*Table` classes. Spanish slugs (`equipos`, `redes`, `ips`, ...), navigation groups `Inventario`, `Red`, `Administración`. IP row actions (assign / release / ping / bulk ping) live in `IpAddressActions` and are shared by `IpAddressResource` and the network's `IpAddressesRelationManager` (which overrides `isReadOnly()` so it is editable on the View page). `IpAddressesTable::configure()` and `IpAddressForm::configure()` take flags so the relation manager can reuse them. `RoleForm`'s permission CheckboxList syncs the pivot directly, so role pages flush Spatie's permission cache in `afterCreate` / `afterSave`.
+
+**Tests**: `Tests\TestCase::actingAsRole($role)` seeds roles and logs in a user. Filament UI is tested with `Livewire::test(...)->fillForm()/callTableAction()`.
