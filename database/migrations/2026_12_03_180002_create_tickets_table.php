@@ -19,9 +19,11 @@ return new class extends Migration
             $table->string('requester_last_name')->nullable();
             $table->string('requester_phone', 50)->nullable();
             $table->string('equipment_reference');
+            // Dirección > Departamento: chosen from the catalog, or typed when it's empty / missing.
+            $table->foreignId('directorate_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('directorate_name')->nullable();
             $table->foreignId('department_id')->nullable()->constrained()->nullOnDelete();
             $table->string('area_name')->nullable();
-            $table->string('direction');
             $table->text('description');
             $table->string('requester_ip', 45)->nullable();
 

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 #[Fillable([
     'category', 'topic', 'requester_first_name', 'requester_last_name', 'requester_phone',
-    'equipment_reference', 'department_id', 'area_name', 'direction', 'description',
+    'equipment_reference', 'directorate_id', 'directorate_name', 'department_id', 'area_name', 'description',
     'priority', 'status', 'assigned_to', 'equipment_id', 'resolution',
 ])]
 class Ticket extends Model
@@ -49,6 +49,11 @@ class Ticket extends Model
         static::saving(function (Ticket $ticket): void {
             $ticket->status ??= TicketStatus::New;
             $ticket->category = $ticket->topic->category();
+
+            // A department always implies its dirección.
+            if ($ticket->department_id !== null && $ticket->isDirty('department_id')) {
+                $ticket->directorate_id = Department::query()->whereKey($ticket->department_id)->value('directorate_id') ?? $ticket->directorate_id;
+            }
 
             if ($ticket->assigned_to !== null && $ticket->taken_at === null) {
                 $ticket->taken_at = now();
@@ -87,6 +92,12 @@ class Ticket extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /** @return BelongsTo<Directorate, $this> */
+    public function directorate(): BelongsTo
+    {
+        return $this->belongsTo(Directorate::class);
+    }
+
     /** @return BelongsTo<Department, $this> */
     public function department(): BelongsTo
     {
@@ -104,9 +115,16 @@ class Ticket extends Model
         return trim("{$this->requester_first_name} {$this->requester_last_name}");
     }
 
+    /** Departamento: from the catalog, or as typed. */
     public function getAreaAttribute(): ?string
     {
         return $this->department?->name ?? $this->area_name;
+    }
+
+    /** Dirección: from the catalog, or as typed. */
+    public function getDirectorateLabelAttribute(): ?string
+    {
+        return $this->directorate?->name ?? $this->directorate_name;
     }
 
     public function take(User $technician): void

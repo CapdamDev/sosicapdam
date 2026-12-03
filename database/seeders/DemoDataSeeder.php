@@ -6,6 +6,7 @@ use App\Enums\IpStatus;
 use App\Enums\TicketPriority;
 use App\Enums\TicketTopic;
 use App\Models\Department;
+use App\Models\Directorate;
 use App\Models\Equipment;
 use App\Models\Network;
 use App\Models\Ticket;
@@ -33,8 +34,22 @@ class DemoDataSeeder extends Seeder
         );
         $consulta->assignRole('Consulta');
 
-        $departments = collect(['Sistemas', 'Comercial', 'Contabilidad', 'Recursos Humanos', 'Operación', 'Dirección'])
-            ->map(fn (string $name) => Department::factory()->create(['name' => $name]));
+        // Sample structure only: the real Direcciones are captured in the panel.
+        $structure = [
+            'Dirección General' => ['Jurídico', 'Comunicación Social'],
+            'Dirección de Administración y Finanzas' => ['Sistemas', 'Contabilidad', 'Recursos Humanos'],
+            'Dirección Comercial' => ['Atención a Usuarios', 'Facturación'],
+            'Dirección de Operación' => ['Mantenimiento', 'Potabilización'],
+        ];
+        $departments = collect();
+
+        foreach ($structure as $directorateName => $departmentNames) {
+            $directorate = Directorate::query()->create(['name' => $directorateName]);
+
+            foreach ($departmentNames as $name) {
+                $departments->push(Department::factory()->create(['name' => $name, 'directorate_id' => $directorate->id]));
+            }
+        }
 
         $oficinas = Network::factory()->create([
             'name' => 'Oficinas centrales',

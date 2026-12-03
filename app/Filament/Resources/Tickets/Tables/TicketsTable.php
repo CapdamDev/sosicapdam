@@ -21,7 +21,7 @@ class TicketsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['assignee', 'department']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['assignee', 'department', 'directorate']))
             ->defaultSort('created_at', 'desc')
             ->poll('30s')
             ->columns([
@@ -43,8 +43,8 @@ class TicketsTable
                 TextColumn::make('requester_first_name')
                     ->label('Reporta')
                     ->formatStateUsing(fn (Ticket $record) => $record->requester_name)
-                    ->description(fn (Ticket $record) => $record->area)
-                    ->searchable(['requester_first_name', 'requester_last_name', 'area_name']),
+                    ->description(fn (Ticket $record) => collect([$record->area, $record->directorate_label])->filter()->implode(' · '))
+                    ->searchable(['requester_first_name', 'requester_last_name', 'area_name', 'directorate_name']),
                 TextColumn::make('equipment_reference')
                     ->label('Equipo')
                     ->searchable()
@@ -63,6 +63,7 @@ class TicketsTable
             ])
             ->filters([
                 SelectFilter::make('category')->label('Tipo')->options(TicketCategory::class),
+                SelectFilter::make('directorate_id')->label('Dirección')->relationship('directorate', 'name')->preload(),
                 SelectFilter::make('priority')->label('Urgencia')->options(TicketPriority::class)->multiple(),
                 SelectFilter::make('assigned_to')
                     ->label('Técnico')

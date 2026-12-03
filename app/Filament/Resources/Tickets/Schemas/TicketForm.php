@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Tickets\Schemas;
 use App\Enums\TicketCategory;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Filament\Schemas\OrganizationFields;
 use App\Models\User;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -46,16 +47,7 @@ class TicketForm
                         TextInput::make('requester_last_name')->label('Apellidos')->maxLength(150),
                         TextInput::make('requester_phone')->label('Extensión o teléfono')->maxLength(50),
                         TextInput::make('equipment_reference')->label('Equipo / PC (como lo reportó)')->required()->maxLength(150),
-                        Select::make('department_id')
-                            ->label('Área / departamento')
-                            ->relationship('department', 'name')
-                            ->searchable()
-                            ->preload(),
-                        TextInput::make('area_name')
-                            ->label('Área (texto libre)')
-                            ->required(fn (Get $get) => blank($get('department_id')))
-                            ->maxLength(150),
-                        TextInput::make('direction')->label('Dirección')->required()->maxLength(150)->columnSpanFull(),
+                        ...OrganizationFields::make(),
                         Textarea::make('description')->label('Descripción')->required()->rows(5)->columnSpanFull(),
                     ]),
                 Section::make('Atención')

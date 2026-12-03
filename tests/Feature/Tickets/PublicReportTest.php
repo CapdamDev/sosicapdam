@@ -7,11 +7,13 @@ use App\Enums\TicketStatus;
 use App\Enums\TicketTopic;
 use App\Filament\Public\Pages\ReportIssue;
 use App\Models\Department;
+use App\Models\Directorate;
 use App\Models\Equipment;
 use App\Models\Ticket;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -39,7 +41,7 @@ class PublicReportTest extends TestCase
             'requester_last_name' => 'Delgado',
             'requester_phone' => '214',
             'equipment_reference' => 'DK-CXGX-24',
-            'direction' => 'Dirección de Operación',
+            'directorate_name' => 'Dirección de Operación',
             'area_name' => 'Mantenimiento',
             'description' => 'No tengo internet desde esta mañana.',
             ...$overrides,
@@ -96,9 +98,9 @@ class PublicReportTest extends TestCase
     public function test_required_fields(): void
     {
         Livewire::test(ReportIssue::class)
-            ->fillForm(['category' => null, 'topic' => null, 'requester_first_name' => null, 'equipment_reference' => null, 'direction' => null, 'area_name' => null, 'description' => null])
+            ->fillForm(['category' => null, 'topic' => null, 'requester_first_name' => null, 'equipment_reference' => null, 'directorate_name' => null, 'area_name' => null, 'description' => null])
             ->call('submit')
-            ->assertHasFormErrors(['category', 'topic', 'requester_first_name', 'equipment_reference', 'direction', 'area_name', 'description']);
+            ->assertHasFormErrors(['category', 'topic', 'requester_first_name', 'equipment_reference', 'directorate_name', 'area_name', 'description']);
 
         $this->assertSame(0, Ticket::query()->count());
     }
@@ -111,16 +113,79 @@ class PublicReportTest extends TestCase
             ->assertHasFormErrors(['topic']);
     }
 
-    public function test_department_list_replaces_free_text_area(): void
+    public function test_without_catalog_direccion_and_departamento_are_free_text(): void
     {
-        $area = Department::factory()->create(['name' => 'Comercial']);
-
         Livewire::test(ReportIssue::class)
-            ->fillForm($this->validReport(['department_id' => $area->id, 'area_name' => null]))
+            ->fillForm($this->validReport())
             ->call('submit')
             ->assertHasNoFormErrors();
 
-        $this->assertSame('Comercial', Ticket::query()->sole()->area);
+        $ticket = Ticket::query()->sole();
+        $this->assertSame('Dirección de Operación', $ticket->directorate_label);
+        $this->assertSame('Mantenimiento', $ticket->area);
+        $this->assertNull($ticket->directorate_id);
+    }
+
+    public function test_with_catalog_departamento_list_depends_on_direccion(): void
+    {
+        $comercial = Directorate::factory()->create(['name' => 'Dirección Comercial']);
+        $operacion = Directorate::factory()->create(['name' => 'Dirección de Operación']);
+        $facturacion = Department::factory()->create(['name' => 'Facturación', 'directorate_id' => $comercial->id]);
+        Department::factory()->create(['name' => 'Mantenimiento', 'directorate_id' => $operacion->id]);
+
+        Livewire::test(ReportIssue::class)
+            ->fillForm($this->validReport(['directorate_name' => null, 'area_name' => null]))
+            ->fillForm(['directorate_id' => $comercial->id])
+            // Only the chosen dirección's departamentos are offered.
+            ->assertFormFieldExists('department_id', fn (Select $field) => array_values($field->getOptions()) === ['Facturación'])
+            ->fillForm(['department_id' => $facturacion->id])
+            ->call('submit')
+            ->assertHasNoFormErrors();
+
+        $ticket = Ticket::query()->sole();
+        $this->assertTrue($ticket->directorate->is($comercial));
+        $this->assertSame('Facturación', $ticket->area);
+    }
+
+    public function test_departamento_must_belong_to_the_chosen_direccion(): void
+    {
+        $comercial = Directorate::factory()->create();
+        $operacion = Directorate::factory()->create();
+        Department::factory()->create(['directorate_id' => $comercial->id]);
+        $foreign = Department::factory()->create(['directorate_id' => $operacion->id]);
+
+        Livewire::test(ReportIssue::class)
+            ->fillForm($this->validReport(['directorate_name' => null, 'area_name' => null]))
+            ->fillForm(['directorate_id' => $comercial->id])
+            ->set('data.department_id', $foreign->id)
+            ->call('submit')
+            ->assertHasFormErrors(['department_id']);
+    }
+
+    public function test_departamento_not_listed_can_be_typed(): void
+    {
+        $comercial = Directorate::factory()->create();
+        Department::factory()->create(['directorate_id' => $comercial->id]);
+
+        Livewire::test(ReportIssue::class)
+            ->fillForm($this->validReport(['directorate_name' => null, 'area_name' => 'Ventanilla 3']))
+            ->fillForm(['directorate_id' => $comercial->id])
+            ->call('submit')
+            ->assertHasNoFormErrors();
+
+        $ticket = Ticket::query()->sole();
+        $this->assertTrue($ticket->directorate->is($comercial));
+        $this->assertSame('Ventanilla 3', $ticket->area);
+    }
+
+    public function test_directorate_is_required_when_catalog_exists(): void
+    {
+        Directorate::factory()->create();
+
+        Livewire::test(ReportIssue::class)
+            ->fillForm($this->validReport(['directorate_name' => null]))
+            ->call('submit')
+            ->assertHasFormErrors(['directorate_id']);
     }
 
     public function test_honeypot_submissions_are_discarded(): void

@@ -4,7 +4,7 @@ namespace App\Filament\Public\Pages;
 
 use App\Enums\TicketCategory;
 use App\Enums\TicketTopic;
-use App\Models\Department;
+use App\Filament\Schemas\OrganizationFields;
 use App\Models\Ticket;
 use App\Support\Tickets\NewTicketNotifier;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
@@ -79,8 +79,6 @@ class ReportIssue extends SimplePage
 
     public function form(Schema $schema): Schema
     {
-        $hasDepartments = Department::query()->exists();
-
         return $schema
             ->statePath('data')
             ->components([
@@ -123,29 +121,14 @@ class ReportIssue extends SimplePage
                     ->compact()
                     ->columns(['default' => 1, 'sm' => 2])
                     ->components([
+                        ...OrganizationFields::make(),
                         TextInput::make('equipment_reference')
                             ->label('Equipo / PC')
                             ->placeholder('Ej. DK-CXGX-24')
                             ->helperText('Nombre del equipo o número de la etiqueta. Si no lo sabes, descríbelo (ej. "PC de recepción").')
                             ->required()
-                            ->maxLength(150),
-                        TextInput::make('direction')
-                            ->label('Dirección')
-                            ->required()
-                            ->maxLength(150),
-                        Select::make('department_id')
-                            ->label('Área / departamento')
-                            ->options(fn () => Department::query()->orderBy('name')->pluck('name', 'id'))
-                            ->searchable()
-                            ->placeholder('Selecciona tu área')
-                            ->helperText('¿No aparece? Déjalo vacío y escríbela abajo.')
-                            ->live()
-                            ->visible($hasDepartments),
-                        TextInput::make('area_name')
-                            ->label($hasDepartments ? 'Otra área' : 'Área / departamento')
-                            ->required(fn (Get $get) => blank($get('department_id')))
-                            ->visible(fn (Get $get) => ! $hasDepartments || blank($get('department_id')))
-                            ->maxLength(150),
+                            ->maxLength(150)
+                            ->columnSpanFull(),
                     ]),
 
                 Textarea::make('description')

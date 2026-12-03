@@ -24,8 +24,8 @@ class TicketInfolist
                         TextEntry::make('topic')->label('Tema'),
                         TextEntry::make('requester_name')->label('Reporta')->weight('bold'),
                         TextEntry::make('requester_phone')->label('Extensión o teléfono')->placeholder('-')->copyable(),
-                        TextEntry::make('area')->label('Área / departamento')->placeholder('-'),
-                        TextEntry::make('direction')->label('Dirección'),
+                        TextEntry::make('directorate_label')->label('Dirección')->placeholder('-'),
+                        TextEntry::make('area')->label('Departamento')->placeholder('-'),
                         TextEntry::make('equipment_reference')->label('Equipo (como lo reportó)'),
                         TextEntry::make('equipment.inventory_number')
                             ->label('Equipo del inventario')

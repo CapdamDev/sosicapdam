@@ -20,8 +20,8 @@ class TicketFactory extends Factory
             'requester_last_name' => fake()->lastName(),
             'requester_phone' => (string) fake()->numberBetween(100, 999),
             'equipment_reference' => 'PC de recepción',
+            'directorate_name' => 'Dirección Comercial',
             'area_name' => 'Atención a usuarios',
-            'direction' => 'Dirección Comercial',
             'description' => fake()->sentence(12),
         ];
     }

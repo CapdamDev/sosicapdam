@@ -40,6 +40,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Soporte'),
                 NavigationGroup::make('Inventario'),
                 NavigationGroup::make('Red'),
+                NavigationGroup::make('Organización'),
                 NavigationGroup::make('Administración')->collapsed(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

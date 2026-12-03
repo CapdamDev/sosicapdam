@@ -21,7 +21,7 @@ class NewTicketNotifier
 
         Notification::make()
             ->title("Nuevo ticket {$ticket->folio}")
-            ->body("{$ticket->category->getLabel()} · {$ticket->topic->getLabel()} — {$ticket->requester_name} ({$ticket->area})")
+            ->body("{$ticket->category->getLabel()} · {$ticket->topic->getLabel()} — {$ticket->requester_name} (".collect([$ticket->area, $ticket->directorate_label])->filter()->implode(' · ').')')
             ->icon($ticket->category->getIcon())
             ->iconColor('danger')
             ->actions([

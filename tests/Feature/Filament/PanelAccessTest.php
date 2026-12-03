@@ -4,6 +4,7 @@ namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\NetworkCalculator;
 use App\Filament\Resources\Departments\DepartmentResource;
+use App\Filament\Resources\Directorates\DirectorateResource;
 use App\Filament\Resources\Equipment\EquipmentResource;
 use App\Filament\Resources\IpAddresses\IpAddressResource;
 use App\Filament\Resources\Networks\NetworkResource;
@@ -47,6 +48,7 @@ class PanelAccessTest extends TestCase
             TicketResource::getUrl('edit', ['record' => $ticket]),
             NetworkCalculator::getUrl(),
             DepartmentResource::getUrl(),
+            DirectorateResource::getUrl(),
             EquipmentResource::getUrl(),
             EquipmentResource::getUrl('create'),
             EquipmentResource::getUrl('view', ['record' => $equipment]),

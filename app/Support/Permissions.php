@@ -13,6 +13,7 @@ final class Permissions
     /** Module key => Spanish label. */
     public const MODULES = [
         'tickets' => 'Tickets de soporte',
+        'directorates' => 'Direcciones',
         'departments' => 'Departamentos',
         'equipment' => 'Inventario de equipos',
         'networks' => 'Redes',
