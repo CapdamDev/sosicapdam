@@ -29,6 +29,10 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache
 
+# Commit shown next to the version (docker/deploy.sh passes it; .git isn't copied).
+ARG APP_COMMIT=""
+ENV APP_COMMIT=${APP_COMMIT}
+
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint
 

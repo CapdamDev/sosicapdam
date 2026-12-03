@@ -67,6 +67,9 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'America/Mexico_City'),
 
+    /* Git commit of the running build, set by docker/deploy.sh. The version itself comes from CHANGELOG.md. */
+    'commit' => env('APP_COMMIT'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

@@ -5,6 +5,7 @@ namespace App\Filament\Public\Components;
 use App\Filament\Public\Pages\FolioLookup;
 use App\Filament\Public\Pages\MyTickets;
 use App\Filament\Public\Pages\ReportIssue;
+use App\Support\AppVersion;
 use Filament\Facades\Filament;
 use Filament\Schemas\Components\Text;
 use Illuminate\Support\HtmlString;
@@ -36,7 +37,8 @@ class PublicLinks
 
             $links[] = self::link(url('/admin'), 'Personal de Sistemas');
 
-            return new HtmlString('<div style="text-align:center;line-height:2">'.implode(' &middot; ', $links).'</div>');
+            return new HtmlString('<div style="text-align:center;line-height:2">'.implode(' &middot; ', $links)
+                .'<div style="font-size:0.75rem;opacity:0.6">Soporte Sistemas CAPDAM '.e(AppVersion::label()).'</div></div>');
         });
     }
 

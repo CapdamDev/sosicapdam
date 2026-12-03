@@ -71,7 +71,7 @@ class TicketReportsTest extends TestCase
     {
         $ana = User::factory()->create(['name' => 'Ana']);
         $beto = User::factory()->create(['name' => 'Beto']);
-        $this->resolved($ana, '2026-11-03 09:00', 10, 60);
+        $this->resolved($ana, '2026-11-03 09:00', 10, 60, TicketPriority::Medium, ['topic' => TicketTopic::Printer, 'category' => TicketCategory::General]);
         $this->resolved($beto, '2026-11-03 10:00', 10, 30, TicketPriority::Medium, ['topic' => TicketTopic::Programming, 'category' => TicketCategory::Software]);
         $this->resolved($beto, '2026-11-04 10:00', 10, 30, TicketPriority::Medium, ['topic' => TicketTopic::Password, 'category' => TicketCategory::Software]);
         Ticket::factory()->create(['created_at' => '2026-11-04 10:00'])->take($ana);

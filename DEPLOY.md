@@ -144,13 +144,49 @@ docker compose -f docker-compose.prod.yml exec -u www-data app ping -c 1 10.9.1.
 
 ## Actualizar a una nueva versión
 
+En el servidor, un solo comando:
+
 ```sh
-cd /var/www/sosicapdam
-git pull
-docker compose -f docker-compose.prod.yml up -d --build
+/var/www/sosicapdam/docker/deploy.sh
 ```
 
-Al arrancar, el contenedor corre las migraciones y actualiza los permisos de los roles (agrega los de módulos nuevos sin quitar los que se asignaron desde el panel). No hay pasos manuales.
+O desde tu equipo:
+
+```sh
+ssh -p 50222 capdamredes@187.218.240.83 /var/www/sosicapdam/docker/deploy.sh
+```
+
+El script:
+
+1. Se detiene si hay cambios hechos a mano en el servidor (se perderían).
+2. Descarga los cambios de GitHub. Si no hay nada nuevo, termina sin tocar nada.
+3. **Respalda la base de datos** con `docker/backup.sh`. Si el respaldo falla, no actualiza.
+4. Actualiza el código y construye la imagen nueva mientras la anterior sigue atendiendo.
+5. Reinicia el contenedor: corre las migraciones y actualiza los permisos de los roles (agrega los de módulos nuevos sin quitar los que se asignaron desde el panel).
+6. Espera hasta 3 minutos a que responda y muestra la versión instalada.
+
+Cada actualización queda registrada en `~/backups/sosicapdam/deploy.log`.
+
+Opciones:
+
+```sh
+docker/deploy.sh v1.5.0     # instalar una versión concreta (por ejemplo, para regresar a la anterior)
+docker/deploy.sh --force    # reconstruir aunque el código no haya cambiado
+```
+
+Si la aplicación no responde, el script muestra el log y el comando para volver a la versión anterior. Si la versión nueva ya había cambiado la base de datos, restaura también el respaldo que se hizo al inicio (ver [Restaurar un respaldo](#respaldos)).
+
+### Versiones
+
+La versión instalada aparece al pie del menú del panel (con el commit, por ejemplo `v1.6.0 · 746e10d`), al pie de las páginas públicas y en *Novedades* (enlace del pie del menú), que muestra el historial.
+
+El historial está en [`CHANGELOG.md`](CHANGELOG.md) y cada versión tiene una etiqueta `vX.Y.Z` en git. Para publicar una versión (en tu equipo, no en el servidor):
+
+1. Agrega al inicio de `CHANGELOG.md` la entrada `## [1.7.0] - AAAA-MM-DD` con los cambios, y haz commit en `main`.
+2. `docker/release.sh 1.7.0`: comprueba que el CHANGELOG coincide, crea la etiqueta `v1.7.0` y la sube junto con `main`.
+3. En el servidor: `docker/deploy.sh`.
+
+Numeración: el último número sube con correcciones (1.6.1), el de en medio con funciones nuevas (1.7.0) y el primero con cambios grandes que rompen la forma de trabajar (2.0.0).
 
 ## Comandos útiles
 

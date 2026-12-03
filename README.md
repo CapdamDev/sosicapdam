@@ -18,7 +18,8 @@ Las cuentas creadas en `/register` no tienen rol y no entran a `/admin`.
 ## Documentación
 
 - [Guía para técnicos](docs/GUIA-TECNICOS.md): atender tickets, urgencias, historial por equipo y por persona, ayudar al personal, y qué mide cada reporte.
-- [Despliegue en producción](DEPLOY.md): Docker, Apache, HTTPS, respaldos.
+- [Despliegue en producción](DEPLOY.md): Docker, Apache, HTTPS, respaldos, actualización con `docker/deploy.sh`.
+- [Historial de versiones](CHANGELOG.md).
 
 ## Módulos
 

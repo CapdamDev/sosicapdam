@@ -1,11 +1,14 @@
 # Production stack. Usage on the server:
-#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker/deploy.sh          (backup + update + rebuild; see DEPLOY.md)
 # Reads DB_* and APP_* from ./.env (see .env.production.example).
 name: sosicapdam-prod
 
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        APP_COMMIT: ${APP_COMMIT:-}
     image: sosicapdam:latest
     restart: unless-stopped
     depends_on:
