@@ -25,13 +25,13 @@ class DemoDataSeeder extends Seeder
         }
 
         $tecnico = User::query()->firstOrCreate(
-            ['email' => 'tecnico@capdam.local'],
+            ['username' => 'tecnico'],
             ['name' => 'Técnico de soporte', 'password' => 'password'],
         );
         $tecnico->assignRole('Técnico');
 
         $consulta = User::query()->firstOrCreate(
-            ['email' => 'consulta@capdam.local'],
+            ['username' => 'consulta'],
             ['name' => 'Usuario de consulta', 'password' => 'password'],
         );
         $consulta->assignRole('Consulta');
@@ -99,7 +99,7 @@ class DemoDataSeeder extends Seeder
     private function seedTicketHistory(User $tecnico, Collection $departments): void
     {
         $segundo = User::query()->firstOrCreate(
-            ['email' => 'tecnico2@capdam.local'],
+            ['username' => 'tecnico2'],
             ['name' => 'Segundo técnico', 'password' => 'password'],
         );
         $segundo->assignRole('Técnico');

@@ -43,7 +43,7 @@ class ReporterPortalTest extends TestCase
             ->fillForm([
                 'name' => 'Sandra',
                 'last_name' => 'Delgado',
-                'email' => 'sandra@example.com',
+                'username' => 'Sandra.Delgado',
                 'password' => 'secreto-123',
                 'passwordConfirmation' => 'secreto-123',
             ])
@@ -51,7 +51,8 @@ class ReporterPortalTest extends TestCase
             ->assertHasNoFormErrors()
             ->assertRedirect(MyTickets::getUrl(panel: 'public'));
 
-        $user = User::query()->where('email', 'sandra@example.com')->sole();
+        $user = User::query()->where('username', 'sandra.delgado')->sole();
+        $this->assertNull($user->email);
         $this->assertSame('Sandra Delgado', $user->full_name);
         $this->assertTrue($user->isPortalOnly());
     }

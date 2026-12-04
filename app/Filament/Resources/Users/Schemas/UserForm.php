@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Filament\Auth\UserFields;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -17,12 +18,11 @@ class UserForm
                     ->label('Nombre')
                     ->required()
                     ->maxLength(255),
-                TextInput::make('email')
-                    ->label('Correo electrónico')
-                    ->email()
-                    ->required()
-                    ->unique(ignoreRecord: true)
-                    ->maxLength(255),
+                TextInput::make('last_name')
+                    ->label('Apellidos')
+                    ->maxLength(150),
+                UserFields::username(),
+                UserFields::email(),
                 TextInput::make('password')
                     ->label('Contraseña')
                     ->password()

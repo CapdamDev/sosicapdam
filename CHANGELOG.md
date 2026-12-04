@@ -2,6 +2,12 @@
 
 Cada versión tiene su etiqueta `vX.Y.Z` en git. El sistema muestra la versión actual al pie del menú del panel y la lista completa en *Novedades*.
 
+## [1.7.0] - 2026-12-04
+
+- **Inicio de sesión con nombre de usuario** en el panel y en las cuentas del personal. El correo pasa a ser opcional (el sistema no envía correos); quien lo tenga puede usarlo para entrar.
+- Los usuarios existentes recibieron como usuario la parte de su correo antes de la "@" (con un número si se repetía).
+- *Usuarios* muestra y busca por usuario, nombre y apellidos.
+
 ## [1.6.0] - 2026-12-03
 
 - **Reportes para el Jefe de Sistemas** (*Soporte › Reportes*): semanal, quincenal, mensual, trimestral, anual o personalizado, comparado con el periodo anterior.

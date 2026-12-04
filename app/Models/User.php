@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'last_name', 'email', 'password'])]
+#[Fillable(['name', 'last_name', 'username', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -41,6 +41,23 @@ class User extends Authenticatable implements FilamentUser
     public function isPortalOnly(): bool
     {
         return ! $this->roles()->exists();
+    }
+
+    public static function normalizeUsername(?string $username): ?string
+    {
+        return $username === null ? null : strtolower(trim($username));
+    }
+
+    /** Usernames are stored lowercase; MySQL compares case-insensitively anyway. */
+    protected function setUsernameAttribute(?string $value): void
+    {
+        $this->attributes['username'] = self::normalizeUsername($value);
+    }
+
+    /** An empty email field is stored as NULL so the unique index allows many users without one. */
+    protected function setEmailAttribute(?string $value): void
+    {
+        $this->attributes['email'] = filled($value) ? trim($value) : null;
     }
 
     public function getFullNameAttribute(): string

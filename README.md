@@ -13,7 +13,7 @@ Sistema de soporte del departamento de Sistemas de CAPDAM, hecho con Laravel 13 
 | https://soporte.capdam.gob.mx/mis-tickets | Personal con cuenta | Historial de sus reportes en tiempo real, con avisos. *Agregar ticket* suma un reporte anterior con su folio y código de acceso |
 | https://soporte.capdam.gob.mx/admin | Equipo de Sistemas | Panel: tickets, inventario, red, administración |
 
-Las cuentas creadas en `/register` no tienen rol y no entran a `/admin`.
+Todos inician sesión con su **usuario** (nombre de usuario) y contraseña; el correo es opcional y el sistema no envía correos. Las cuentas creadas en `/register` no tienen rol y no entran a `/admin`.
 
 ## Documentación
 
@@ -30,7 +30,7 @@ Las cuentas creadas en `/register` no tienen rol y no entran a `/admin`.
 - **Importación desde GLPI**: botón *Importar desde GLPI* en Equipos (sube el CSV, revisa la vista previa y confirma) o `php artisan inventory:import-glpi archivo.csv --dry-run`. Se puede repetir con exportaciones nuevas: actualiza en vez de duplicar.
 - **Redes y direcciones IP**: segmentos con VLAN, puerta de enlace y DNS; pool de IPs por red (disponible / asignada / reservada); siguiente IP libre; ping individual, por lote o escaneo de toda la red para detectar IPs en uso no documentadas.
 - **Calculadora de redes**: máscara, wildcard, broadcast, rango de hosts, división en subredes, máscara sugerida por número de hosts y verificación de una IP contra las redes registradas.
-- **Usuarios y roles**: roles `Administrador`, `Técnico` (opera todo menos usuarios y roles) y `Consulta` (solo lectura + calculadora). Los permisos se editan desde el panel.
+- **Usuarios y roles**: inicio de sesión con nombre de usuario (correo opcional). Roles `Administrador`, `Técnico` (opera todo menos usuarios y roles) y `Consulta` (solo lectura + calculadora). Los permisos se editan desde el panel.
 
 ## Instalación local
 
@@ -44,7 +44,7 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Entra a http://localhost:8000/admin con `admin@capdam.local` / `password` (cámbiala). Con `APP_ENV=local`, el seeder también crea datos de ejemplo y los usuarios `tecnico@capdam.local` y `consulta@capdam.local`.
+Entra a http://localhost:8000/admin con el usuario `admin` y la contraseña `password` (cámbiala). Con `APP_ENV=local`, el seeder también crea datos de ejemplo y los usuarios `tecnico`, `tecnico2` y `consulta` (contraseña `password`).
 
 > Las funciones de ping usan el comando `ping` del servidor: solo alcanzan los hosts visibles desde esa máquina, y un equipo que bloquea ICMP aparece como "no responde".
 

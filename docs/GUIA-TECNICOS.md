@@ -15,6 +15,8 @@ Cómo atender los reportes de soporte en **https://soporte.capdam.gob.mx/admin**
 
 Comparte con el personal la primera dirección; las demás están enlazadas al pie del formulario.
 
+**Todos inician sesión con su nombre de usuario** (por ejemplo `jperez`) y contraseña. El correo es opcional y solo sirve para identificar a la persona: el sistema no envía correos. Quien tenga correo registrado también puede escribirlo en lugar del usuario.
+
 **Las cuentas del personal y las del equipo de Sistemas son distintas.** Una cuenta creada en `/register` no tiene rol y no puede entrar a `/admin`. Las cuentas de técnicos las crea un administrador en *Administración › Usuarios* con rol `Técnico` o `Consulta`.
 
 ## Qué ve el personal
@@ -66,7 +68,7 @@ Mientras no haya Direcciones capturadas, el formulario pide Dirección y Departa
 
 - **Perdió el folio:** si tiene cuenta, está en *Mis tickets*. Si no, búscalo en *Tickets* por su nombre.
 - **Quiere ver un reporte anterior en su cuenta:** dale el folio y el código de acceso, o ligalo tú desde *Editar*.
-- **Olvidó su contraseña:** el sistema aún no envía correos, así que no hay "olvidé mi contraseña". Un administrador la cambia en *Administración › Usuarios*.
+- **Olvidó su usuario o contraseña:** el sistema no envía correos. Un administrador busca la cuenta en *Administración › Usuarios* (por nombre, usuario o correo) y le asigna una contraseña nueva.
 - **"Demasiados intentos":** el formulario acepta 5 reportes cada 10 minutos por conexión, la consulta de folios 30 y *Agregar ticket* 10. En una oficina detrás de una sola IP pública se comparte el límite; espera unos minutos.
 
 ## Reportes (Jefe de Sistemas)

@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
         $this->call(RolesAndPermissionsSeeder::class);
 
         $admin = User::query()->firstOrCreate(
-            ['email' => 'admin@capdam.local'],
+            ['username' => 'admin'],
             ['name' => 'Administrador', 'password' => 'password'],
         );
         $admin->assignRole(Permissions::SUPER_ADMIN_ROLE);

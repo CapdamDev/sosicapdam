@@ -2,6 +2,7 @@
 
 namespace App\Filament\Public\Auth;
 
+use App\Filament\Auth\UserFields;
 use App\Filament\Public\Pages\MyTickets;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register;
@@ -32,7 +33,8 @@ class PublicRegister extends Register
             TextInput::make('last_name')
                 ->label('Apellidos')
                 ->maxLength(150),
-            $this->getEmailFormComponent()->label('Correo electrónico'),
+            UserFields::username(),
+            UserFields::email()->helperText('No se envían correos; sirve para que Sistemas te identifique.'),
             $this->getPasswordFormComponent(),
             $this->getPasswordConfirmationFormComponent(),
         ]);

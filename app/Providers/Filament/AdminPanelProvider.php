@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\StaffLogin;
 use App\Filament\Pages\Changelog;
 use App\Support\AppVersion;
 use Filament\Http\Middleware\Authenticate;
@@ -31,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(StaffLogin::class)
             ->brandName('Soporte Sistemas CAPDAM')
             ->colors([
                 'primary' => Color::Sky,

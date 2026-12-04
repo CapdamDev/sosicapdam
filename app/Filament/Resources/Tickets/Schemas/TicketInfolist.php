@@ -23,7 +23,7 @@ class TicketInfolist
                         TextEntry::make('category')->label('Tipo')->badge(),
                         TextEntry::make('topic')->label('Tema'),
                         TextEntry::make('requester_name')->label('Reporta')->weight('bold'),
-                        TextEntry::make('requester.email')
+                        TextEntry::make('requester.username')
                             ->label('Cuenta del reportante')
                             ->helperText('Recibe avisos cuando el ticket cambia de estado.')
                             ->visible(fn (Ticket $record) => $record->requester_user_id !== null),

@@ -10,7 +10,7 @@ IT support system ("Soporte de Sistemas") for the Sistemas department of CAPDAM.
 
 ```sh
 docker compose up -d                      # MySQL 8 on 127.0.0.1:3310 (db/user/pass: sosicapdam)
-php artisan migrate:fresh --seed          # roles + admin@capdam.local / password; demo data when APP_ENV=local
+php artisan migrate:fresh --seed          # roles + user admin / password; demo data when APP_ENV=local
 php artisan serve                         # http://localhost:8000 (public form) and /admin
 php artisan test --compact                # full suite
 php artisan test --compact --filter=SubnetTest          # one class / method
@@ -28,7 +28,7 @@ Production (`https://soporte.capdam.gob.mx`, server 187.218.240.83) runs **only 
 
 **Permissions**: `app/Support/Permissions.php` is the single source of truth. Permissions are `<module>.<ability>` (`view|create|update|delete`) plus extras (`ip_addresses.ping`, `tools.network_calculator`). `RolesAndPermissionsSeeder` is idempotent: it creates missing permissions, re-syncs `Administrador` to *all* permissions, and only adds defaults to other roles (`Técnico`, `Consulta`) without removing grants made in the panel. There is deliberately **no `Gate::before` super-admin bypass**, so policy rules (can't delete yourself, `Administrador` role can't be edited or deleted) apply to admins too.
 - To add a module: add it to `Permissions::MODULES`, create `XPolicy extends ModulePolicy` (returns the module key). The seeder runs on deploy; locally re-run it. App model policies are auto-discovered; Spatie's `Role` is registered manually in `AppServiceProvider`.
-- Panel access requires at least one role (`User::canAccessPanel`). Custom pages and widgets check permissions in `canAccess()` / `canView()`.
+- Panel access requires at least one role (`User::canAccessPanel`). Everyone signs in with a **username** (`users.username`, unique, stored lowercase); email is optional (nullable) and nothing sends mail. Both panels' logins use the `SignsInWithUsername` trait (`StaffLogin`, `PublicLogin`; an input containing `@` is matched against email), and registration and the Usuarios form share `UserFields::username()/email()`. Custom pages and widgets check permissions in `canAccess()` / `canView()`.
 
 **IP management**: `app/Support/Network/Subnet.php` is a pure, immutable IPv4 calculator (unsigned 32-bit ints). Everything network-related goes through it: form validation, the calculator page, the models.
 - `Network` saves the real network address even if a host IP is typed. It owns `generateAddresses()` (one row per usable host, gateway as `Reserved`, max /20), `nextAvailableAddress()` (treats addresses without rows as free) and `usage()`. Address/prefix are locked in the form once IP rows exist.

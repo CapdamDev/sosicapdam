@@ -130,8 +130,8 @@ Header always set Strict-Transport-Security "max-age=31536000"
 - `https://soporte.capdam.gob.mx/admin` es el **panel** del equipo de Sistemas.
 - Consulta de folios, cuentas opcionales y *Mis tickets*: ver la tabla de direcciones en [README.md](README.md#direcciones) y la [guía para técnicos](docs/GUIA-TECNICOS.md).
 
-1. Entra a `https://soporte.capdam.gob.mx/admin` con `admin@capdam.local` / `password`.
-2. **Cambia la contraseña de inmediato** y pon un correo real: *Administración › Usuarios*.
+1. Entra a `https://soporte.capdam.gob.mx/admin` con el usuario `admin` y la contraseña `password`.
+2. **Cambia la contraseña de inmediato**: *Administración › Usuarios*. Todos inician sesión con su nombre de usuario; el correo es opcional.
 3. Crea las cuentas del equipo de Sistemas con rol `Técnico` o `Consulta`.
 4. Importa el inventario: *Inventario › Equipos › Importar desde GLPI*. Sube el CSV, revisa la vista previa y confirma.
 5. En *Red › Redes*, abre `10.9.1.0/24` y captura su **puerta de enlace** (la importación no la conoce).

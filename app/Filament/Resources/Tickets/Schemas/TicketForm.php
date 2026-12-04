@@ -73,9 +73,9 @@ class TicketForm
                             ->helperText('Se enlaza solo si el nombre reportado coincide con un hostname, inventario o serie.'),
                         Select::make('requester_user_id')
                             ->label('Cuenta del reportante')
-                            ->relationship('requester', 'email', fn ($query) => $query->whereDoesntHave('roles'))
-                            ->getOptionLabelFromRecordUsing(fn (User $record) => "{$record->full_name} · {$record->email}")
-                            ->searchable(['name', 'last_name', 'email'])
+                            ->relationship('requester', 'username', fn ($query) => $query->whereDoesntHave('roles'))
+                            ->getOptionLabelFromRecordUsing(fn (User $record) => "{$record->full_name} · {$record->username}")
+                            ->searchable(['name', 'last_name', 'username', 'email'])
                             ->helperText('Liga el ticket a la cuenta del usuario: lo verá en "Mis tickets" y recibirá avisos.')
                             ->hiddenOn('create'),
                         Textarea::make('resolution')
