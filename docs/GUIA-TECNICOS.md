@@ -91,3 +91,23 @@ Mientras no haya Direcciones capturadas, el formulario pide Dirección y Departa
 Los tiempos son de reloj (incluyen noches y fines de semana) y se muestran como promedio y **mediana**: la mediana no se deforma por un ticket que se quedó abierto una semana.
 
 También muestra: recibidos vs resueltos por día/semana/mes, temas más reportados, a qué hora y qué día llegan los reportes, ranking de técnicos, desempeño por urgencia, áreas que más reportan, equipos con más fallas y los abiertos más antiguos. **Exportar CSV** descarga cada ticket del periodo con sus tiempos (se abre en Excel).
+
+## Correos
+
+*Inventario › Correos* (`/admin/correos`) lleva las cuentas de correo de Hostinger y quién usa cada una.
+
+- **Cuentas compartidas:** una cuenta puede tener varias personas (por ejemplo, `auxiliarcompras@` la usan tres personas para estar en el mismo canal). Agrégalas en *Usuarios de la cuenta*. La lista marca las compartidas y se puede filtrar por ellas.
+- **Buscar por persona:** escribe el nombre en la búsqueda de Correos o en la búsqueda global (Ctrl+K) y aparecen todas las cuentas que usa.
+- **No se guardan contraseñas** de los correos.
+
+### Buzón lleno
+
+El sistema no se conecta a Hostinger: el uso se **copia de la barra de Hostinger**.
+
+1. En la lista, botón **Actualizar uso** de la cuenta: escribe lo usado y la capacidad en GB, tal como lo muestra Hostinger (1 GB = 1024 MB; por ejemplo, 512 MB son 0.5 GB).
+2. El sistema calcula el porcentaje: verde, amarillo desde el **80 %** (hay que respaldar) y rojo desde el **90 %**.
+3. El menú *Correos* muestra cuántos buzones están al 80 % o más, y el Escritorio la lista *Buzones de correo por respaldar*. La columna *Revisado* indica qué tan reciente es el dato: actualízalo seguido.
+
+### Respaldo manual
+
+Cuando respaldes un buzón para vaciarlo, regístralo con **Registrar respaldo** (en el menú ⋮ de la fila o en la página de la cuenta): fecha, uso antes y después, y dónde quedó el respaldo (carpeta del NAS, disco, etc.). El uso de la cuenta se actualiza con el valor "después" y la pestaña **Respaldos** de la cuenta guarda el historial con quién lo hizo y cuánto se liberó.

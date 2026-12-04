@@ -7,6 +7,7 @@ use App\Filament\Resources\Departments\DepartmentResource;
 use App\Filament\Resources\Directorates\DirectorateResource;
 use App\Filament\Resources\Equipment\EquipmentResource;
 use App\Filament\Resources\IpAddresses\IpAddressResource;
+use App\Filament\Resources\MailAccounts\MailAccountResource;
 use App\Filament\Resources\Networks\NetworkResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Tickets\TicketResource;
@@ -49,6 +50,7 @@ class PanelAccessTest extends TestCase
             NetworkCalculator::getUrl(),
             DepartmentResource::getUrl(),
             DirectorateResource::getUrl(),
+            MailAccountResource::getUrl(),
             EquipmentResource::getUrl(),
             EquipmentResource::getUrl('create'),
             EquipmentResource::getUrl('view', ['record' => $equipment]),

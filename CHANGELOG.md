@@ -2,6 +2,13 @@
 
 Cada versión tiene su etiqueta `vX.Y.Z` en git. El sistema muestra la versión actual al pie del menú del panel y la lista completa en *Novedades*.
 
+## [1.8.0] - 2026-12-04
+
+- **Control de correos** (*Inventario › Correos*): cuentas de correo y las personas que usan cada una; una cuenta compartida puede tener varias.
+- Porcentaje de buzón lleno, copiado de la barra de Hostinger con *Actualizar uso*. Alerta desde el 80 % (amarillo) y el 90 % (rojo) en el menú y en el Escritorio.
+- *Registrar respaldo*: bitácora de respaldos manuales con uso antes y después, ubicación y quién lo hizo.
+- Búsqueda de cuentas por correo o por nombre de la persona.
+
 ## [1.7.0] - 2026-12-04
 
 - **Inicio de sesión con nombre de usuario** en el panel y en las cuentas del personal. El correo pasa a ser opcional (el sistema no envía correos); quien lo tenga puede usarlo para entrar.

@@ -9,6 +9,7 @@ use App\Enums\TicketTopic;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Equipment;
+use App\Models\MailAccount;
 use App\Models\Network;
 use App\Models\Ticket;
 use App\Models\User;
@@ -90,6 +91,36 @@ class DemoDataSeeder extends Seeder
             });
 
         $this->seedTicketHistory($tecnico, $departments);
+        $this->seedMailAccounts($departments, $tecnico);
+    }
+
+    /** Sample mail accounts: shared ones, a nearly full one, one with backup history. */
+    private function seedMailAccounts(Collection $departments, User $tecnico): void
+    {
+        $accounts = [
+            ['auxiliarcompras@capdam.test', 'Auxiliar de Compras', 10240, 9420, ['Laura Méndez', 'Carlos Ruiz', 'Patricia Gómez']],
+            ['facturacion@capdam.test', 'Facturación', 10240, 8350, ['Jorge Salas', 'Ana Torres']],
+            ['sistemas@capdam.test', 'Sistemas', 10240, 2100, ['Técnico de soporte']],
+            ['juridico@capdam.test', null, 1024, 990, ['Lic. Marta Ochoa']],
+            ['comunicacion@capdam.test', 'Comunicación Social', 5120, null, ['Raúl Pineda']],
+        ];
+
+        foreach ($accounts as [$address, $name, $quota, $used, $holders]) {
+            $department = $departments->random();
+            $account = MailAccount::query()->create([
+                'address' => $address, 'display_name' => $name, 'department_id' => $department->id,
+                'quota_mb' => $quota, 'used_mb' => $used,
+            ]);
+
+            foreach ($holders as $holder) {
+                $account->holders()->create(['name' => $holder, 'department_id' => $department->id]);
+            }
+        }
+
+        MailAccount::query()->where('address', 'sistemas@capdam.test')->sole()->backups()->create([
+            'user_id' => $tecnico->id, 'performed_at' => now()->subMonths(2), 'used_before_mb' => 9800, 'used_after_mb' => 1500,
+            'location' => 'NAS \\respaldos\\correo\\sistemas', 'notes' => 'Exportado con Thunderbird (dato de ejemplo).',
+        ]);
     }
 
     /**

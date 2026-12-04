@@ -16,6 +16,7 @@ final class Permissions
         'directorates' => 'Direcciones',
         'departments' => 'Departamentos',
         'equipment' => 'Inventario de equipos',
+        'mail_accounts' => 'Correos',
         'networks' => 'Redes',
         'ip_addresses' => 'Direcciones IP',
         'users' => 'Usuarios',
